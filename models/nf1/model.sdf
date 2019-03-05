@@ -1,15 +1,72 @@
 <?xml version='1.0'?>
+<!--
+
+Flight controller Stack
+
+    ESC
+        Documented Mass = 14.3g
+        Measured Mass =
+
+    FC
+        Documented Mass =  7g
+        Measured Mass =
+
+
+    VTX
+        Documented Mass = 6g
+        Measured Mass =
+
+    Anti-vibration spacers (4)
+        Documented Mass = 2.5g
+        Measured Mass =
+
+
+Frame
+
+    Documented Mass= 66g
+
+Battery
+
+    Documented Mass = 192.6g +- 20
+    Measured Mass = 193.91
+
+Propeller
+
+    Documented Mass=4.9g
+    Measured Mass=5.11g
+
+Motors
+
+    Documented Mass = 20g
+    Measured Mass=
+
+    Nut + mounting hardware
+
+    Measured Mass = 
+
+Camera
+    Documented Mass = 8.9g
+    Measured Mass = 
+
+Antenna
+
+    Measured Mass = 
+
+Antenna Holder
+
+    Measured Mass = 
+-->
 <sdf version='1.6'>
 
   <model name='nf1'>
-	  <enable_wind>true</enable_wind>
+    <enable_wind>true</enable_wind>
 	  <!--<pose>0 0 0.194923 0 0 0</pose>-->
     <pose>0 0 0 0 0 0</pose>
 
 
 
     <!-- 5mm arm thickness -->
-    <link name='base_link'>
+    <link name='frame'>
         <pose>0 0 0.037 0 0 0</pose>
 
         <enable_wind>true</enable_wind>
@@ -31,7 +88,7 @@
               <izz>0.017</izz>
             </inertia>
         </inertial>
-        <collision name='base_link_collision'>
+        <collision name='frame_collision'>
             <pose>0 0 0.0 0 0 0</pose>
             <geometry>
               <box>
@@ -54,7 +111,7 @@
             </surface>
         </collision>
 
-        <visual name='base_link_visual'>
+        <visual name='frame_visual'>
             <geometry>
               <mesh>
                 <scale>0.001 0.001 0.001</scale>
@@ -69,85 +126,6 @@
         </visual>
     </link>
 
-
-    <link name='nf1/ground_truth/odometry_sensorgt_link'>
-      <pose>0 0 0 0 -0 0</pose>
-      <inertial>
-        <pose>0 0 0 0 -0 0</pose>
-        <mass>0.15</mass>
-        <inertia>
-          <ixx>0.0001</ixx>
-          <ixy>0</ixy>
-          <ixz>0</ixz>
-          <iyy>0.0002</iyy>
-          <iyz>0</iyz>
-          <izz>0.0002</izz>
-        </inertia>
-      </inertial>
-    </link>
-    <joint name='nf1/ground_truth/odometry_sensorgt_joint' type='revolute'>
-      <child>nf1/ground_truth/odometry_sensorgt_link</child>
-      <parent>base_link</parent>
-      <axis>
-        <xyz>0 0 1</xyz>
-        <limit>
-          <lower>0</lower>
-          <upper>0</upper>
-          <effort>0</effort>
-          <velocity>0</velocity>
-        </limit>
-        <dynamics>
-          <damping>1.0</damping>
-        </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-      </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
-    </joint>
-    <link name='nf1/imu_link'>
-      <inertial>
-        <pose>0 0 0 0 0 0</pose>
-        <mass>0.15</mass>
-        <inertia>
-          <ixx>0.00001</ixx>
-          <ixy>0</ixy>
-          <ixz>0</ixz>
-          <iyy>0.00002</iyy>
-          <iyz>0</iyz>
-          <izz>0.00002</izz>
-        </inertia>
-      </inertial>
-      <sensor name="imu_sensor" type="imu">
-        <pose>0 0 0 3.141593 0 0</pose>
-        <always_on>1</always_on>
-        <update_rate>1000.0</update_rate>
-      </sensor>
-    </link>
-    <joint name='nf1/imu_joint' type='revolute'>
-      <child>nf1/imu_link</child>
-      <parent>base_link</parent>
-      <axis>
-        <xyz>0 0 1</xyz>
-        <limit>
-          <lower>0</lower>
-          <upper>0</upper>
-          <effort>0</effort>
-          <velocity>0</velocity>
-        </limit>
-        <dynamics>
-          <damping>1.0</damping>
-        </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-      </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
-    </joint>
 
 
 
@@ -205,7 +183,7 @@
 
     <joint name="battery_joint" type="fixed">
         <child>battery</child>
-        <parent>base_link</parent>
+        <parent>frame</parent>
     </joint>
 
     <!-- ==========================================================================================  -->
@@ -275,7 +253,7 @@
     </link>
     <joint name="motor_3_joint" type="fixed">
         <child>motor_3</child>
-        <parent>base_link</parent>
+        <parent>frame</parent>
     </joint>
 
     <link name='motor_4'>
@@ -330,7 +308,7 @@
     </link>
     <joint name="motor_4_joint" type="fixed">
         <child>motor_4</child>
-        <parent>base_link</parent>
+        <parent>frame</parent>
     </joint>
 
 
@@ -388,7 +366,7 @@
     </link>
     <joint name="motor_1_joint" type="fixed">
         <child>motor_1</child>
-        <parent>base_link</parent>
+        <parent>frame</parent>
     </joint>
 
     <link name='motor_2'>
@@ -443,7 +421,7 @@
     </link>
     <joint name="motor_2_joint" type="fixed">
         <child>motor_2</child>
-        <parent>base_link</parent>
+        <parent>frame</parent>
     </joint>
 
     <!-- ==========================================================================================  -->
@@ -764,9 +742,9 @@ Weight 8.5g
 -->
     <link name='camera'>
       <pose>0 -0.0365 0.057 -0.61 -0 0</pose>
-      <inertial> <!-- Volume 52766284.0 -->
+      <inertial> 
         <pose>0 0 0 0 -0 0</pose>
-        <mass>0.0085</mass><!-- checked -->
+        <mass>0.0085</mass>
         <inertia>
           <ixx>0.037636</ixx>
           <ixy>0</ixy>
@@ -813,9 +791,186 @@ Weight 8.5g
     </link>
     <joint name="camera_joint" type="fixed">
         <child>camera</child>
-        <parent>base_link</parent>
+        <parent>frame</parent>
     </joint>
 
+    <!-- FIXME sensor is part of fc stack
+    <link name='nf1/imu_link'>
+      <inertial>
+        <pose>0 0 0 0 0 0</pose>
+        <mass>0.15</mass>
+        <inertia>
+          <ixx>0.00001</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.00002</iyy>
+          <iyz>0</iyz>
+          <izz>0.00002</izz>
+        </inertia>
+      </inertial>
+      <sensor name="imu_sensor" type="imu">
+        <pose>0 0 0 3.141593 0 0</pose>
+        <always_on>1</always_on>
+        <update_rate>1000.0</update_rate>
+      </sensor>
+    </link>
+    <joint name='nf1/imu_joint' type='revolute'>
+      <child>nf1/imu_link</child>
+      <parent>frame</parent>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>0</lower>
+          <upper>0</upper>
+          <effort>0</effort>
+          <velocity>0</velocity>
+        </limit>
+        <dynamics>
+          <damping>1.0</damping>
+        </dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+      <physics>
+        <ode>
+          <implicit_spring_damper>1</implicit_spring_damper>
+        </ode>
+      </physics>
+    </joint> -->
+
+
+    <!-- Flight stack 
+         battery + frame
+z=0.037m + 0.005m = 0.042
++ 5mm spacer = 0.047
+-->
+<!--
+    <link name='fc_stack'>
+      <pose>0 0 0.047 0 -0 0</pose>
+      <inertial>
+      <pose>0 0 0 0 -0 0</pose>
+        <mass>0.0085</mass>
+        <inertia>
+          <ixx>0.037636</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.005625</iyy>
+          <iyz>0</iyz>
+          <izz>0.035721</izz>
+        </inertia>
+      </inertial>
+      <collision name='fc_stack_collision'>
+        <pose>0 0 0.0095 0 -0 0</pose>
+        <geometry>
+            <box>                 
+                <size>0.019 0.024 0.019</size>
+            </box>
+        </geometry>
+        <surface>
+          <contact>
+            <ode/>
+          </contact>
+          <friction>
+            <ode/>
+          </friction>
+        </surface>
+      </collision>
+      <visual name='fc_stack_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>0.001 0.001 0.001</scale>
+            <uri>model://nf1/meshes/fc_stack_aikon_matek.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <script>
+            <name>Gazebo/Black</name>
+            <uri>__default__</uri>
+          </script>
+        </material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
+
+      <sensor name="imu_sensor" type="imu">
+        <pose>0 0 0 3.141593 0 0</pose>
+        <always_on>1</always_on>
+        <update_rate>1000.0</update_rate>
+      </sensor>
+    </link>
+    <joint name="fc_stack_joint" type="fixed">
+        <child>fc_stack</child>
+        <parent>frame</parent>
+    </joint>
+    -->
+
+
+    <!-- Antenna and holder 
+z=0.037m + 0.005m = 0.042
+standoff = 24mm
+-->
+    <link name='antenna_mount'>
+      <pose>0 0.045 0.065 0.61086 -0 3.14159</pose>
+      <inertial>
+      <pose>0 0 0 0 -0 0</pose>
+        <mass>0.0085</mass>
+        <inertia>
+          <ixx>0.037636</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.005625</iyy>
+          <iyz>0</iyz>
+          <izz>0.035721</izz>
+        </inertia>
+      </inertial>
+      <collision name='antenna_mount_collision'>
+        <pose>0 0 0.0095 0 -0 0</pose>
+        <geometry>
+            <box>                 
+                <size>0.019 0.024 0.019</size>
+            </box>
+        </geometry>
+        <surface>
+          <contact>
+            <ode/>
+          </contact>
+          <friction>
+            <ode/>
+          </friction>
+        </surface>
+      </collision>
+      <visual name='antenna_mount_visual'>
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>0.001 0.001 0.001</scale>
+            <uri>model://nf1/meshes/30mm-axii-mount.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <script>
+            <name>Gazebo/Black</name>
+            <uri>__default__</uri>
+          </script>
+        </material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
+    </link>
+    <joint name="antenna_mount_joint" type="fixed">
+        <child>antenna_mount</child>
+        <parent>frame</parent>
+    </joint>
+
+    <link name='center_of_thrust'>
+      <pose>0 0.0 0.058 0 -0 0</pose>
+    </link>
+    <joint name="center_of_thrust_joint" type="fixed">
+        <child>center_of_thrust</child>
+        <parent>frame</parent>
+    </joint>
     
     <static>0</static>
   </model>
