@@ -134,16 +134,17 @@ Antenna Holder
     <link name='battery'>
       <pose>0.0 0 0.0 0 -0 0</pose>
       <inertial> <!-- Volume 52766284.0 -->
-        <pose>0 0 0 0 -0 0</pose>
-        <mass>0.194</mass><!-- checked -->
-        <inertia>
-          <ixx>0.037636</ixx>
-          <ixy>0</ixy>
-          <ixz>0</ixz>
-          <iyy>0.005625</iyy>
-          <iyz>0</iyz>
-          <izz>0.035721</izz>
-        </inertia>
+        <mass>0.194</mass>
+		<pose>0.0 0.0 0.0185</pose>
+		<inertia>
+			<ixx>0.000108</ixx>
+			<ixy>-0.000000</ixy>
+			<ixz>-0.000000</ixz>
+			<iyy>0.000042</iyy>
+			<iyz>-0.000000</iyz>
+			<izz>0.000106</izz>
+		</inertia>
+
       </inertial>
       <collision name='battery_collision'>
         <pose>0 0 0.0185 0 -0 0</pose>
@@ -317,16 +318,7 @@ Antenna Holder
     <link name='motor_1'>
       <pose>-0.07 -0.0805 0.042 0 -0 0</pose>
       <inertial>
-        <pose>0 0 0.008 0 -0 0</pose>
         <mass>0.02</mass>
-        <inertia>
-          <ixx>1.72425373</ixx>
-          <ixy>4.82753961251036e-18</ixy>
-          <ixz>0</ixz>
-          <iyy>1.724254</iyy>
-          <iyz>0</iyz>
-          <izz>3.143117</izz>
-        </inertia>
       </inertial>
       <collision name='motor_1_collision'>
         <pose>0 0 0 0 -0 0</pose>
@@ -372,7 +364,6 @@ Antenna Holder
     <link name='motor_2'>
       <pose>-0.07 0.0805 0.042 0 -0 0</pose>
       <inertial>
-        <pose>0 0 0.008 0 -0 0</pose>
         <mass>0.02</mass>
         <inertia>
           <ixx>1.72425373</ixx>
