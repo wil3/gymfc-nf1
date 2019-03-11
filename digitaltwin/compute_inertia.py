@@ -3,6 +3,9 @@ import stl
 from stl import mesh
 import argparse
 import os
+import json
+from jinja2 import FileSystemLoader, Environment
+
 """
 For a SDF file we need,
 * CoG
@@ -48,6 +51,57 @@ def sdf_inertia(i):
     print ("<inertia>\n\t<ixx>{0:f}</ixx>\n\t<ixy>{1:f}</ixy>\n\t<ixz>{2:f}</ixz>\n\t<iyy>{3:f}</iyy>\n\t<iyz>{4:f}</iyz>\n\t<izz>{5:f}</izz>\n</inertia>".format(*i[0,:], i[1,1], i[1,2], i[2,2]))
 
 
+def render_from_template(directory, template_name, **kwargs):
+    loader = FileSystemLoader(directory)
+    env = Environment(loader=loader)
+    template = env.get_template(template_name)
+    return template.render(**kwargs)
+
+def update_geometry(m):
+
+    stl_file = m["stl"]
+    obj = mesh.Mesh.from_file(stl_file)
+    volume, cog, inertia = obj.get_mass_properties()
+    m["cog"] = " ".join(["{:f}".format(_cog) for _cog in cog * m["stl_length_scale"]])
+
+    print ("cog=", cog)
+    i = inertia * np.power(m["stl_length_scale"], 2) * m["mass"]/volume
+    print ("inertia=", i)
+    #m["inertia"] = list(map(lambda x: "{:f}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
+    m["inertia"] = list(map(lambda x: "{}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
+
+def gen():
+    d="/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1"
+    cfg = d + "/aircraft.json"
+    data = None
+    with open(cfg) as f:
+        data = json.load(f)
+
+    print("Geometry for Frame")
+    update_geometry(data["frame"])
+    print("Geometry for battery")
+    update_geometry(data["battery"])
+    print("Geometry for camera")
+    update_geometry(data["camera"])
+
+    print("Geometry for motors")
+    for m in data["motors"]:
+        update_geometry(m)
+
+    print("Geometry for props")
+    for p in data["props"]:
+        update_geometry(p)
+
+
+    template_name="model.sdf.template.xml"
+    sdf = render_from_template(d, template_name, **data)
+    sdf_file = d + "/model.sdf"
+    with open(sdf_file, "w") as f:
+        f.write(sdf)
+
+
+
+
 def main(stl_file, scale, mass):
     obj = mesh.Mesh.from_file(stl_file)
     volume, cog, inertia = obj.get_mass_properties()
@@ -85,10 +139,6 @@ def main(stl_file, scale, mass):
     sdf_cog(cog*scale)
     sdf_inertia(i)
 
-def main2(stl_file, scale, mass):
-    import trimesh
-    _mesh = trimesh.load_mesh(stl_file)
-    print (_mesh.moment_inertia)
 
 
 if __name__ == "__main__":
@@ -100,6 +150,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     
-    main(args.stl, args.length_scale, args.mass)
+#    main(args.stl, args.length_scale, args.mass)
+    gen()
 
 
