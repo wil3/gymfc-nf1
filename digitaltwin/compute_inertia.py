@@ -70,11 +70,9 @@ def update_geometry(m):
     #m["inertia"] = list(map(lambda x: "{:f}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
     m["inertia"] = list(map(lambda x: "{}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
 
-def gen():
-    d="/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1"
-    cfg = d + "/aircraft.json"
+def gen(template_dir, aircraft_config):
     data = None
-    with open(cfg) as f:
+    with open(aircraft_config) as f:
         data = json.load(f)
 
     print("Geometry for Frame")
@@ -94,8 +92,8 @@ def gen():
 
 
     template_name="model.sdf.template.xml"
-    sdf = render_from_template(d, template_name, **data)
-    sdf_file = d + "/model.sdf"
+    sdf = render_from_template(template_dir, template_name, **data)
+    sdf_file = os.path.join(template_dir, "model.sdf")
     with open(sdf_file, "w") as f:
         f.write(sdf)
 
@@ -143,14 +141,13 @@ def main(stl_file, scale, mass):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser("Compute inertia properties for SDF.")
-    parser.add_argument('--length_scale', help="", type=float, default=1)
-    parser.add_argument('--stl', help="Absolute file path of the STL file")
-    parser.add_argument('--mass', type=float,  help="Mass of the object in Kg")
+    parser.add_argument('--template-dir', help="Directory where template file exists.")
+    parser.add_argument('--aircraft-config', help="Configuration for aircraft")
 
     args = parser.parse_args()
 
     
 #    main(args.stl, args.length_scale, args.mass)
-    gen()
+    gen(args.template_dir, args.aircraft_config)
 
 
