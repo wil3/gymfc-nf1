@@ -2,6 +2,18 @@
 <sdf version='1.6'>
 
   <model name='nf1'>
+    <!-- a plugin with this filename is required -->
+    <plugin name="config" filename="libAircraftConfigPlugin.so">
+        <motorCount>4</motorCount>
+        <!-- Where is the center of thrust in relation to this specified link -->
+        <centerOfThrust> 
+            <link>battery</link>
+            <offset>0 0 0.058</offset>
+        </centerOfThrust>
+      <sensors>
+      </sensors>
+    </plugin>
+
     <enable_wind>true</enable_wind>
     <pose>0 0 0 0 0 0</pose>
 
@@ -12,13 +24,14 @@
             <mass>0.066</mass>
             <inertia>
               <ixx>0.0001678344831307261</ixx>
-              <ixy>-1.2795544345765642e-13</ixy>
-              <ixz>3.403464910904983e-14</ixz>
+              <ixy>0</ixy>
+              <ixz>0</ixz>
               <iyy>0.00011834309223915557</iyy>
-              <iyz>2.1552195448305506e-13</iyz>
+              <iyz>0</iyz>
               <izz>0.0002725710742660843</izz>
             </inertia>
         </inertial>
+        <!--
         <collision name='frame_collision'>
             <pose>0 0 0.0 0 0 0</pose>
             <geometry>
@@ -27,6 +40,7 @@
               </box>
             </geometry>
         </collision>
+        -->
         <visual name='frame_visual'>
             <geometry>
               <mesh>
@@ -40,6 +54,9 @@
               </script>
             </material>
         </visual>
+        <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
 
     <link name='battery'>
@@ -49,13 +66,14 @@
         <mass>0.194</mass>
         <inertia>
           <ixx>0.00010828433774545583</ixx>
-          <ixy>-0.0</ixy>
-          <ixz>-0.0</ixz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
           <iyy>4.193633637735583e-05</iyy>
-          <iyz>-0.0</iyz>
+          <iyz>0</iyz>
           <izz>0.00010595633504345831</izz>
 		</inertia>
       </inertial>
+      <!--
       <collision name='battery_collision'>
         <pose>0 0 0.0185 0 -0 0</pose>
         <geometry>
@@ -64,6 +82,7 @@
             </box>
         </geometry>
       </collision>
+        -->
       <visual name='battery_visual'>
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -79,27 +98,44 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
-    <joint name="battery_joint" type="fixed">
+    <joint name="battery_joint" type="revolute">
         <child>battery</child>
         <parent>frame</parent>
+         <axis>
+            <xyz>0 0 1</xyz>
+            <limit>
+              <lower>0</lower>
+              <upper>0</upper>
+              <effort>0</effort>
+              <velocity>0</velocity>
+            </limit>
+            <dynamics>
+              <spring_reference>0</spring_reference>
+              <spring_stiffness>0</spring_stiffness>
+            </dynamics>
+          </axis>
     </joint>
 
     
     <link name="motor_1">
-        <pose>-0.07 -0.0805 0.042 0 -0 0</pose>
+        <pose>-0.07 0.0805 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
         <inertia>
           <ixx>1.3131086850610764e-06</ixx>
-          <ixy>-2.9222611188668144e-15</ixy>
-          <ixz>-4.809402550299716e-14</ixz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
           <iyy>1.3131086827940408e-06</iyy>
-          <iyz>-1.245670877971905e-16</iyz>
+          <iyz>0</iyz>
           <izz>1.7728840665083659e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="motor_1_collision">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -109,6 +145,7 @@
           </cylinder>
         </geometry>
       </collision>
+-->
       <visual name="motor_1_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -124,26 +161,61 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
+
+    <!--
+     For some reason fixed joint doesnt work, it causes the 
+    parent link to oscillate-->
+        <!--
     <joint name="motor_1_joint" type="fixed">
+        
+        <pose frame="">0 0 0 0 -0 0</pose>
         <child>motor_1</child>
         <parent>frame</parent>
     </joint>
+
+        -->
+    <joint name="motor_1_joint" type="revolute">
+        
+        <pose>0 0 0 0 -0 0</pose>
+        <child>motor_1</child>
+        <parent>frame</parent>
+         <axis>
+            <xyz>0 0 1</xyz>
+            <limit>
+              <lower>0</lower>
+              <upper>0</upper>
+              <effort>0</effort>
+              <velocity>0</velocity>
+            </limit>
+            <dynamics>
+              <spring_reference>0</spring_reference>
+              <spring_stiffness>0</spring_stiffness>
+            </dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+          </axis>
+
+    </joint>
+
     
     <link name="motor_2">
-        <pose>-0.07 0.0805 0.042 0 -0 0</pose>
+        <pose>-0.07 -0.0805 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
         <inertia>
           <ixx>1.3131086850610764e-06</ixx>
-          <ixy>-2.9222611188668144e-15</ixy>
-          <ixz>-4.809402550299716e-14</ixz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
           <iyy>1.3131086827940408e-06</iyy>
-          <iyz>-1.245670877971905e-16</iyz>
+          <iyz>0</iyz>
           <izz>1.7728840665083659e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="motor_2_collision">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -153,6 +225,7 @@
           </cylinder>
         </geometry>
       </collision>
+-->
       <visual name="motor_2_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -168,26 +241,61 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
+
+    <!--
+     For some reason fixed joint doesnt work, it causes the 
+    parent link to oscillate-->
+        <!--
     <joint name="motor_2_joint" type="fixed">
+        
+        <pose frame="">0 0 0 0 -0 0</pose>
         <child>motor_2</child>
         <parent>frame</parent>
     </joint>
+
+        -->
+    <joint name="motor_2_joint" type="revolute">
+        
+        <pose>0 0 0 0 -0 0</pose>
+        <child>motor_2</child>
+        <parent>frame</parent>
+         <axis>
+            <xyz>0 0 1</xyz>
+            <limit>
+              <lower>0</lower>
+              <upper>0</upper>
+              <effort>0</effort>
+              <velocity>0</velocity>
+            </limit>
+            <dynamics>
+              <spring_reference>0</spring_reference>
+              <spring_stiffness>0</spring_stiffness>
+            </dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+          </axis>
+
+    </joint>
+
     
     <link name="motor_3">
-        <pose>0.07 -0.0805 0.042 0 -0 0</pose>
+        <pose>0.07 0.0805 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
         <inertia>
           <ixx>1.3131086850610764e-06</ixx>
-          <ixy>-2.9222611188668144e-15</ixy>
-          <ixz>-4.809402550299716e-14</ixz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
           <iyy>1.3131086827940408e-06</iyy>
-          <iyz>-1.245670877971905e-16</iyz>
+          <iyz>0</iyz>
           <izz>1.7728840665083659e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="motor_3_collision">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -197,6 +305,7 @@
           </cylinder>
         </geometry>
       </collision>
+-->
       <visual name="motor_3_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -212,26 +321,61 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
+
+    <!--
+     For some reason fixed joint doesnt work, it causes the 
+    parent link to oscillate-->
+        <!--
     <joint name="motor_3_joint" type="fixed">
+        
+        <pose frame="">0 0 0 0 -0 0</pose>
         <child>motor_3</child>
         <parent>frame</parent>
     </joint>
+
+        -->
+    <joint name="motor_3_joint" type="revolute">
+        
+        <pose>0 0 0 0 -0 0</pose>
+        <child>motor_3</child>
+        <parent>frame</parent>
+         <axis>
+            <xyz>0 0 1</xyz>
+            <limit>
+              <lower>0</lower>
+              <upper>0</upper>
+              <effort>0</effort>
+              <velocity>0</velocity>
+            </limit>
+            <dynamics>
+              <spring_reference>0</spring_reference>
+              <spring_stiffness>0</spring_stiffness>
+            </dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+          </axis>
+
+    </joint>
+
     
     <link name="motor_4">
-        <pose>0.07 0.0805 0.042 0 -0 0</pose>
+        <pose>0.07 -0.0805 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
         <inertia>
           <ixx>1.3131086850610764e-06</ixx>
-          <ixy>-2.9222611188668144e-15</ixy>
-          <ixz>-4.809402550299716e-14</ixz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
           <iyy>1.3131086827940408e-06</iyy>
-          <iyz>-1.245670877971905e-16</iyz>
+          <iyz>0</iyz>
           <izz>1.7728840665083659e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="motor_4_collision">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -241,6 +385,7 @@
           </cylinder>
         </geometry>
       </collision>
+-->
       <visual name="motor_4_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
@@ -256,28 +401,63 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
+
+    <!--
+     For some reason fixed joint doesnt work, it causes the 
+    parent link to oscillate-->
+        <!--
     <joint name="motor_4_joint" type="fixed">
+        
+        <pose frame="">0 0 0 0 -0 0</pose>
         <child>motor_4</child>
         <parent>frame</parent>
     </joint>
+
+        -->
+    <joint name="motor_4_joint" type="revolute">
+        
+        <pose>0 0 0 0 -0 0</pose>
+        <child>motor_4</child>
+        <parent>frame</parent>
+         <axis>
+            <xyz>0 0 1</xyz>
+            <limit>
+              <lower>0</lower>
+              <upper>0</upper>
+              <effort>0</effort>
+              <velocity>0</velocity>
+            </limit>
+            <dynamics>
+              <spring_reference>0</spring_reference>
+              <spring_stiffness>0</spring_stiffness>
+            </dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+          </axis>
+
+    </joint>
+
     
 
     
     <link name="prop_1">
-    <pose>-0.07 0.0805 0.058 1.57 -0 0</pose>
+    <pose>-0.07 0.0805 0.058 0 -0 0</pose>
       <inertial>
-        <pose>0.000181 0.007202 -0.000115</pose>
+        <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
         <inertia>
-          <ixx>1.923374118352733e-06</ixx>
-          <ixy>-2.516215872063347e-09</ixy>
-          <ixz>2.3121934751848962e-08</ixz>
-          <iyy>3.7706587900712435e-06</iyy>
-          <iyz>1.0967311986139102e-09</iyz>
-          <izz>1.9520518160529307e-06</izz>
+          <ixx>2.157959928944065e-06</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>2.1559551412902913e-06</iyy>
+          <iyz>0</iyz>
+          <izz>4.242412526026635e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="prop_1_collision">
         <pose>0 0 0 1.57 -0 0</pose>
         <geometry>
@@ -295,12 +475,13 @@
           </friction>
         </surface>
       </collision>
+-->
       <visual name="prop_1_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_gemfan_5152R_cw.dae</uri>
+            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -310,10 +491,15 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
     <joint name="prop_1_joint" type='revolute'>
       <child>prop_1</child>
-      <parent>motor_1</parent>
+
+      <parent>frame</parent>
+      <!--<parent>motor_1</parent>-->
       <axis>
         <xyz>0 0 1</xyz>
         <limit>
@@ -321,31 +507,43 @@
           <upper>1e+16</upper>
         </limit>
         <dynamics>
-          <damping>0.004</damping>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
         </dynamics>
         <use_parent_model_frame>1</use_parent_model_frame>
       </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
     </joint>
+    <plugin name="prop_1_motor_model" filename='libgazebo_motor_model.so'>
+      <robotNamespace></robotNamespace>
+      <jointName>prop_1_joint</jointName>
+      <linkName>prop_1</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>10000</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.06</momentConstant>
+      <motorNumber>0</motorNumber>
+      <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
     
     <link name="prop_2">
-    <pose>-0.07 -0.0805 0.058 1.57 -0 0</pose>
+    <pose>-0.07 -0.0805 0.058 0 -0 0</pose>
       <inertial>
-        <pose>0.000000 0.000007 -0.000007</pose>
+        <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
         <inertia>
-          <ixx>1.2241161894686601e-13</ixx>
-          <ixy>-5.5616754867000506e-15</ixy>
-          <ixz>-1.289915936547384e-14</ixz>
-          <iyy>2.345300176621282e-13</iyy>
-          <iyz>-2.328008296757008e-13</iyz>
-          <izz>3.7628644631152705e-13</izz>
+          <ixx>2.157959928944065e-06</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>2.1559551412902913e-06</iyy>
+          <iyz>0</iyz>
+          <izz>4.242412526026635e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="prop_2_collision">
         <pose>0 0 0 1.57 -0 0</pose>
         <geometry>
@@ -363,12 +561,13 @@
           </friction>
         </surface>
       </collision>
+-->
       <visual name="prop_2_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_gemfan_5152R_ccw.dae</uri>
+            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -378,10 +577,15 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
     <joint name="prop_2_joint" type='revolute'>
       <child>prop_2</child>
-      <parent>motor_2</parent>
+
+      <parent>frame</parent>
+      <!--<parent>motor_2</parent>-->
       <axis>
         <xyz>0 0 1</xyz>
         <limit>
@@ -389,31 +593,43 @@
           <upper>1e+16</upper>
         </limit>
         <dynamics>
-          <damping>0.004</damping>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
         </dynamics>
         <use_parent_model_frame>1</use_parent_model_frame>
       </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
     </joint>
+    <plugin name="prop_2_motor_model" filename='libgazebo_motor_model.so'>
+      <robotNamespace></robotNamespace>
+      <jointName>prop_2_joint</jointName>
+      <linkName>prop_2</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>10000</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.06</momentConstant>
+      <motorNumber>1</motorNumber>
+      <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
     
     <link name="prop_3">
-    <pose>0.07 0.0805 0.058 1.57 -0 0</pose>
+    <pose>0.07 0.0805 0.058 0 -0 0</pose>
       <inertial>
-        <pose>0.000000 0.000007 -0.000007</pose>
+        <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
         <inertia>
-          <ixx>1.2241161894686601e-13</ixx>
-          <ixy>-5.5616754867000506e-15</ixy>
-          <ixz>-1.289915936547384e-14</ixz>
-          <iyy>2.345300176621282e-13</iyy>
-          <iyz>-2.328008296757008e-13</iyz>
-          <izz>3.7628644631152705e-13</izz>
+          <ixx>2.157959928944065e-06</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>2.1559551412902913e-06</iyy>
+          <iyz>0</iyz>
+          <izz>4.242412526026635e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="prop_3_collision">
         <pose>0 0 0 1.57 -0 0</pose>
         <geometry>
@@ -431,12 +647,13 @@
           </friction>
         </surface>
       </collision>
+-->
       <visual name="prop_3_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_gemfan_5152R_ccw.dae</uri>
+            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -446,10 +663,15 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
     <joint name="prop_3_joint" type='revolute'>
       <child>prop_3</child>
-      <parent>motor_3</parent>
+
+      <parent>frame</parent>
+      <!--<parent>motor_3</parent>-->
       <axis>
         <xyz>0 0 1</xyz>
         <limit>
@@ -457,31 +679,43 @@
           <upper>1e+16</upper>
         </limit>
         <dynamics>
-          <damping>0.004</damping>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
         </dynamics>
         <use_parent_model_frame>1</use_parent_model_frame>
       </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
     </joint>
+    <plugin name="prop_3_motor_model" filename='libgazebo_motor_model.so'>
+      <robotNamespace></robotNamespace>
+      <jointName>prop_3_joint</jointName>
+      <linkName>prop_3</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>10000</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.06</momentConstant>
+      <motorNumber>2</motorNumber>
+      <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
     
     <link name="prop_4">
-    <pose>0.07 -0.0805 0.058 1.57 -0 0</pose>
+    <pose>0.07 -0.0805 0.058 0 -0 0</pose>
       <inertial>
-        <pose>0.000181 0.007202 -0.000115</pose>
+        <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
         <inertia>
-          <ixx>1.923374118352733e-06</ixx>
-          <ixy>-2.516215872063347e-09</ixy>
-          <ixz>2.3121934751848962e-08</ixz>
-          <iyy>3.7706587900712435e-06</iyy>
-          <iyz>1.0967311986139102e-09</iyz>
-          <izz>1.9520518160529307e-06</izz>
+          <ixx>2.157959928944065e-06</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>2.1559551412902913e-06</iyy>
+          <iyz>0</iyz>
+          <izz>4.242412526026635e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name="prop_4_collision">
         <pose>0 0 0 1.57 -0 0</pose>
         <geometry>
@@ -499,12 +733,13 @@
           </friction>
         </surface>
       </collision>
+-->
       <visual name="prop_4_visual">
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_gemfan_5152R_cw.dae</uri>
+            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -514,10 +749,15 @@
           </script>
         </material>
       </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
     </link>
     <joint name="prop_4_joint" type='revolute'>
       <child>prop_4</child>
-      <parent>motor_4</parent>
+
+      <parent>frame</parent>
+      <!--<parent>motor_4</parent>-->
       <axis>
         <xyz>0 0 1</xyz>
         <limit>
@@ -525,30 +765,41 @@
           <upper>1e+16</upper>
         </limit>
         <dynamics>
-          <damping>0.004</damping>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
         </dynamics>
         <use_parent_model_frame>1</use_parent_model_frame>
       </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
     </joint>
+    <plugin name="prop_4_motor_model" filename='libgazebo_motor_model.so'>
+      <robotNamespace></robotNamespace>
+      <jointName>prop_4_joint</jointName>
+      <linkName>prop_4</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>10000</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.06</momentConstant>
+      <motorNumber>3</motorNumber>
+      <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+    </plugin>
     
-
+    <!--
     <link name='camera'>
       <pose>0 -0.0365 0.057 -0.61 -0 0</pose>
       <inertial> 
-        <pose>0 0 0 0 -0 0</pose>
-        <mass>0.0085</mass>
+          <pose>0.085986 0.004925 0.009818</pose>
+          <mass>0.0089</mass>
         <inertia>
-          <ixx>0.037636</ixx>
+          <ixx>4.717113070259094e-07</ixx>
           <ixy>0</ixy>
           <ixz>0</ixz>
-          <iyy>0.005625</iyy>
+          <iyy>3.2794071643187787e-07</iyy>
           <iyz>0</iyz>
-          <izz>0.035721</izz>
+          <izz>4.661185950654987e-07</izz>
         </inertia>
       </inertial>
       <collision name='camera_collision'>
@@ -587,71 +838,23 @@
         <child>camera</child>
         <parent>frame</parent>
     </joint>
+    -->
 
-    <!-- FIXME sensor is part of fc stack
-    <link name='nf1/imu_link'>
-      <inertial>
-        <pose>0 0 0 0 0 0</pose>
-        <mass>0.15</mass>
-        <inertia>
-          <ixx>0.00001</ixx>
-          <ixy>0</ixy>
-          <ixz>0</ixz>
-          <iyy>0.00002</iyy>
-          <iyz>0</iyz>
-          <izz>0.00002</izz>
-        </inertia>
-      </inertial>
-      <sensor name="imu_sensor" type="imu">
-        <pose>0 0 0 3.141593 0 0</pose>
-        <always_on>1</always_on>
-        <update_rate>1000.0</update_rate>
-      </sensor>
-    </link>
-    <joint name='nf1/imu_joint' type='revolute'>
-      <child>nf1/imu_link</child>
-      <parent>frame</parent>
-      <axis>
-        <xyz>0 0 1</xyz>
-        <limit>
-          <lower>0</lower>
-          <upper>0</upper>
-          <effort>0</effort>
-          <velocity>0</velocity>
-        </limit>
-        <dynamics>
-          <damping>1.0</damping>
-        </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-      </axis>
-      <physics>
-        <ode>
-          <implicit_spring_damper>1</implicit_spring_damper>
-        </ode>
-      </physics>
-    </joint> -->
-
-
-    <!-- Flight stack 
-         battery + frame
-z=0.037m + 0.005m = 0.042
-+ 5mm spacer = 0.047
--->
-<!--
     <link name='fc_stack'>
-      <pose>0 0 0.047 0 -0 0</pose>
+        <pose>0 0 0.042 0 -0 0</pose>
       <inertial>
-      <pose>0 0 0 0 -0 0</pose>
-        <mass>0.0085</mass>
+          <pose>0.000000 0.000000 0.010500</pose>
+          <mass>0.0305</mass>
         <inertia>
-          <ixx>0.037636</ixx>
+          <ixx>4.414875e-06</ixx>
           <ixy>0</ixy>
           <ixz>0</ixz>
-          <iyy>0.005625</iyy>
+          <iyy>4.414875e-06</iyy>
           <iyz>0</iyz>
-          <izz>0.035721</izz>
+          <izz>6.5879999999999994e-06</izz>
         </inertia>
       </inertial>
+      <!--
       <collision name='fc_stack_collision'>
         <pose>0 0 0.0095 0 -0 0</pose>
         <geometry>
@@ -668,12 +871,13 @@ z=0.037m + 0.005m = 0.042
           </friction>
         </surface>
       </collision>
+-->
       <visual name='fc_stack_visual'>
         <pose>0 0 0 0 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/fc_stack_aikon_matek.dae</uri>
+            <uri>model://nf1/meshes/fc_stack_simple.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -686,19 +890,33 @@ z=0.037m + 0.005m = 0.042
       <gravity>1</gravity>
       <velocity_decay/>
       <self_collide>0</self_collide>
-
+    </link>
+    <joint name="fc_stack_joint" type="revolute">
+        <child>fc_stack</child>
+        <parent>frame</parent>
+         <axis>
+            <xyz>0 0 1</xyz>
+            <limit>
+              <lower>0</lower>
+              <upper>0</upper>
+              <effort>0</effort>
+              <velocity>0</velocity>
+            </limit>
+            <dynamics>
+              <spring_reference>0</spring_reference>
+              <spring_stiffness>0</spring_stiffness>
+            </dynamics>
+          </axis>
+    </joint>
+      <!--
       <sensor name="imu_sensor" type="imu">
         <pose>0 0 0 3.141593 0 0</pose>
         <always_on>1</always_on>
         <update_rate>1000.0</update_rate>
       </sensor>
-    </link>
-    <joint name="fc_stack_joint" type="fixed">
-        <child>fc_stack</child>
-        <parent>frame</parent>
-    </joint>
-    -->
+       -->
 
+    <!--
     <link name='center_of_thrust'>
       <pose>0 0.0 0.058 0 -0 0</pose>
     </link>
@@ -706,7 +924,20 @@ z=0.037m + 0.005m = 0.042
         <child>center_of_thrust</child>
         <parent>frame</parent>
     </joint>
-    
+    -->
+    <plugin name='gazebo_imu_plugin' filename='libgazebo_imu_plugin.so'>
+      <robotNamespace></robotNamespace>
+      <linkName>fc_stack</linkName>
+      <imuTopic>/imu</imuTopic>
+      <gyroscopeNoiseDensity>0.0003394</gyroscopeNoiseDensity>
+      <gyroscopeRandomWalk>3.8785e-05</gyroscopeRandomWalk>
+      <gyroscopeBiasCorrelationTime>1000.0</gyroscopeBiasCorrelationTime>
+      <gyroscopeTurnOnBiasSigma>0.0087</gyroscopeTurnOnBiasSigma>
+      <accelerometerNoiseDensity>0.004</accelerometerNoiseDensity>
+      <accelerometerRandomWalk>0.006</accelerometerRandomWalk>
+      <accelerometerBiasCorrelationTime>300.0</accelerometerBiasCorrelationTime>
+      <accelerometerTurnOnBiasSigma>0.196</accelerometerTurnOnBiasSigma>
+    </plugin>
     <static>0</static>
   </model>
 </sdf>

@@ -68,7 +68,7 @@ def update_geometry(m):
     i = inertia * np.power(m["stl_length_scale"], 2) * m["mass"]/volume
     print ("inertia=", i)
     #m["inertia"] = list(map(lambda x: "{:f}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
-    m["inertia"] = list(map(lambda x: "{}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
+    m["inertia"] = list(map(lambda x:  "{}".format(x) if x > 1e-9 else 0, [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
 
 def gen(template_dir, aircraft_config):
     data = None
@@ -77,6 +77,8 @@ def gen(template_dir, aircraft_config):
 
     print("Geometry for Frame")
     update_geometry(data["frame"])
+    print("Geometry for FC")
+    update_geometry(data["fc"])
     print("Geometry for battery")
     update_geometry(data["battery"])
     print("Geometry for camera")
