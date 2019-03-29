@@ -1,28 +1,28 @@
 
 {
     "frame" : {
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/frame_floss2.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/frame_floss2.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/frame_floss2.dae",
             "mass": 0.066,
             "pose": "0 0 0.037 0 0 0"
     },
     "fc" : {
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/fc_stack_simple.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/fc_stack_simple.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/fc_stack_simple.dae",
             "mass": 0.0305,
             "pose": "0 0 0.042 0 -0 0"
     },
     "battery": {
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/battery_tattu_rline_1550mah.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/battery_tattu_rline_1550mah.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/battery_tattu_rline_1550mah.dae",
             "mass": 0.194,
             "pose": "0 0 0 0 0 0"
     },
     "camera": {
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/camera_runcam.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/camera_runcam.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/camera_runcam_micro_eagle.dae",
             "mass": 0.0089,
@@ -31,7 +31,7 @@
     "motors": [
         {
             "id":"motor_1",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/motor_hyperlite_2204_2522.dae",
             "mass": 0.02,
@@ -39,7 +39,7 @@
         },
         {
             "id":"motor_2",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/motor_hyperlite_2204_2522.dae",
             "mass": 0.02,
@@ -47,7 +47,7 @@
         },
         {
             "id":"motor_3",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/motor_hyperlite_2204_2522.dae",
             "mass": 0.02,
@@ -55,7 +55,7 @@
         },
         {
             "id":"motor_4",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/motor_hyperlite_2204_2522.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/motor_hyperlite_2204_2522.dae",
             "mass": 0.02,
@@ -68,7 +68,7 @@
             "id":"prop_1",
             "parent":"motor_1",
             "direction":"cw",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/prop_50_cw2.dae",
             "mass": 0.00511,
@@ -78,7 +78,7 @@
             "id":"prop_2",
             "parent":"motor_2",
             "direction":"ccw",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/prop_50_cw2.dae",
             "mass": 0.00511,
@@ -88,7 +88,7 @@
             "id":"prop_3",
             "parent":"motor_3",
             "direction":"ccw",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/prop_50_cw2.dae",
             "mass": 0.00511,
@@ -98,7 +98,7 @@
             "id":"prop_4",
             "parent":"motor_4",
             "direction":"cw",
-            "stl": "/home/wil/workspace/gymfc-digitaltwin-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
+            "stl": "/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/meshes/prop_50_cw3.stl",
             "stl_length_scale": 0.001,
             "mesh": "model://nf1/meshes/prop_50_cw2.dae",
             "mass": 0.00511,
