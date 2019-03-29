@@ -1,8 +1,11 @@
 
 output_dir=../results
 
+sdf=/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/model.sdf
+
 noise=5
 env="AttFcGyroErrorGyroDeltaError-Noise${noise}_M4_Ep-v0"
+
 num_trials=3
 max_training_steps=10000000
 alg=ppo

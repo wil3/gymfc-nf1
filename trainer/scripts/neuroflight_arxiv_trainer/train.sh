@@ -20,6 +20,7 @@ train(){
     batchsize=${11}
     horizon=${12}
     epochs=${13}
+    sdf=${14}
 
 	echo "Parameter Summary"
 	echo "Alg=$alg"
@@ -64,48 +65,45 @@ train(){
 		#####################################
 		# Training involves multiple stages
 		#####################################
-		for env in "${envs[@]}"
-		do
-            training_dir=${trial_dir}/${env}
+        training_dir=${trial_dir}/${env}
 
-			mkdir -p $training_dir
-            checkpoint_dir=${training_dir}/checkpoints
+        mkdir -p $training_dir
+        checkpoint_dir=${training_dir}/checkpoints
 
-            export OPENAI_LOGDIR=${training_dir}/logs
-            mkdir -p ${training_dir}/eval
+        export OPENAI_LOGDIR=${training_dir}/logs
+        mkdir -p ${training_dir}/eval
 
-            echo "Training in environment $env"
-            # First train
-            if [ -z "${last_checkpoint}" ];
-            then
-                echo "No checkpoint given, starting fresh"
-                python3 -m baselines.ppo1.run_flightcontrol \
-                 --ckpt-dir=$checkpoint_dir \
-                 --num-timesteps=$max_training_steps \
-                 --ckpt-freq=$ckpt_freq \
-                 --stepsize=$stepsize \
-                 --schedule=$schedule \
-                 --horizon=$horizon \
-                 --batchsize=$batchsize \
-                 --seed=$count \
-                 --flight-log-dir=${training_dir}/model-progress \
-                 --epochs=$epochs \
-                 $env
-            else
-                echo "Restoring checkpoint $last_checkpoint"
-                # Continuoue from the last
-                #--flight-log-dir=${training_dir}/model-progress \
-                python3 -m baselines.ppo1.run_flightcontrol \
-                 --ckpt-dir=$checkpoint_dir \
-                 --num-timesteps=$max_training_steps \
-                 --restore-dir=$last_checkpoint \
-                 --ckpt-freq=$ckpt_freq \
-                 --stepsize=$stepsize \
-                 --schedule=$schedule \
-                 --seed=$count \
-                 $env
-            fi 
-		done # Done with each environment
+        echo "Training in environment $env"
+        # First train
+        if [ -z "${last_checkpoint}" ];
+        then
+            echo "No checkpoint given, starting fresh"
+            python3 -m baselines.ppo1.run_flightcontrol \
+             --ckpt-dir=$checkpoint_dir \
+             --num-timesteps=$max_training_steps \
+             --ckpt-freq=$ckpt_freq \
+             --stepsize=$stepsize \
+             --schedule=$schedule \
+             --horizon=$horizon \
+             --batchsize=$batchsize \
+             --seed=$count \
+             --flight-log-dir=${training_dir}/model-progress \
+             --epochs=$epochs \
+             $sdf
+        else
+            echo "Restoring checkpoint $last_checkpoint"
+            # Continuoue from the last
+            #--flight-log-dir=${training_dir}/model-progress \
+            python3 -m baselines.ppo1.run_flightcontrol \
+             --ckpt-dir=$checkpoint_dir \
+             --num-timesteps=$max_training_steps \
+             --restore-dir=$last_checkpoint \
+             --ckpt-freq=$ckpt_freq \
+             --stepsize=$stepsize \
+             --schedule=$schedule \
+             --seed=$count \
+             $sdf
+        fi 
 
 		((count++))
 		echo $count > $counter_file
