@@ -1,8 +1,8 @@
 
-output_dir=../training
+output_dir=../results
 
 noise=5
-env="AttFC_GyroErr-Noise${noise}_M4_Ep-v0"
+env="AttFcGyroErrorGyroDeltaError-Noise${noise}_M4_Ep-v0"
 num_trials=3
 max_training_steps=10000000
 alg=ppo

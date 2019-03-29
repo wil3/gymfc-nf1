@@ -1,22 +1,30 @@
 import math
 import numpy as np
-from .gazebo_env import GazeboEnv
+import gym
+from gym import spaces
+from gym.utils import seeding
+
+from gymfc.envs.fc_env import FlightControlEnv
 import logging
 logger = logging.getLogger("gymfc")
 
 
-class GyroErrorESCVelocityFeedbackEnv(GazeboEnv):
+class GyroErrorGyroDeltaErrorEnv(FlightControlEnv, gym.Env):
     PWM_TOL = 1 #+- 1 microseconds
     def __init__(self,  
                  omega_bounds =[-math.pi, math.pi], 
                  max_sim_time = 1., 
-                 motor_count = 4, 
                  noisefree=True,
                  sigma=0,
                  mode="train",
                  command_time=0,
                  command_time_off = [],
-                 command_time_on = []): 
+                 command_time_on = [],
+                 aircraft_config=None): 
+
+        print ("AC Config=", aircraft_config)
+
+        self.seed()
 
         self.command_time_off = command_time_off
         self.command_time_on = command_time_on
@@ -28,11 +36,23 @@ class GyroErrorESCVelocityFeedbackEnv(GazeboEnv):
         self.noise_sigma = sigma
         self.omega_bounds = omega_bounds
         self.max_sim_time = max_sim_time
+
+
+        #FIXME
+        motor_count = 4
         self.motor_count = motor_count
+
+
+
         self.pwm_history = []
         self.pwm_history.append(np.zeros(4))
         self.target_reached = np.array([False, False, False])
-        super(GyroErrorESCVelocityFeedbackEnv, self).__init__(motor_count = motor_count, world=world)
+
+        high = np.array([1.0] * motor_count)
+        self.action_space = spaces.Box(-high, high, dtype=np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(6,), dtype=np.float32)
+
+        super().__init__(aircraft_config=aircraft_config)
         self.command_sent = False
         self.pwm_output = np.zeros(4)
 
@@ -45,38 +65,37 @@ class GyroErrorESCVelocityFeedbackEnv(GazeboEnv):
         self.true_error = np.zeros(3)
         self.last_measured_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
+        self.rate = np.zeros(3)
 
     def step(self, action):
         action = np.clip(action, self.action_space.low, self.action_space.high) 
-        action = np.array([ ((m + 1) * 500) for m in action])
+        # Scale from [-1, 1] to [0:1]
+        action = np.array([ ((m + 1) * 0.5) for m in action])
+
         self.pwm_output = action
         self.pwm_history.append(self.pwm_output)
         self.obs = self.step_sim(action)
-        rate = np.array(self.obs.angular_velocity_rpy)
-        self.true_error = self.omega_target - rate
+        self.rate = self.obs[:]
+        self.true_error = self.omega_target - self.rate
         if not self.noisefree:
-            rate += self.np_random.normal(0, self.noise_sigma, size=3)
+            self.rate += self.np_random.normal(0, self.noise_sigma, size=3)
 
-        self.measured_error = self.omega_target - rate
+        self.measured_error = self.omega_target - self.rate
 
-        state = self.state()
         done = self.sim_time >= self.max_sim_time
         reward, dbg = self.compute_reward()
 
+        # TODO Log in Gymfc
         info = {"sim_time": self.sim_time, 
                 "sp": self.omega_target, 
-                "current_rpy": self.omega_actual, 
+                #"current_rpy": self.omega_actual, 
                 "pwm0":action[0], 
                 "pwm1":action[1], 
                 "pwm2":action[2], 
-                "pwm3":action[3], 
-                "true_rpm":self.obs.motor_velocity, 
-                "accel": self.obs.linear_acceleration_xyz/1e-12}
+                "pwm3":action[3]
+                }
         info.update({"debug": dbg})
 
-        # call after state is called
-        self.last_measured_error = self.measured_error
-        self.last_true_error = self.true_error
         
         if len(self.command_time_on) > 0:
             if not self.command_off_time:
@@ -91,11 +110,16 @@ class GyroErrorESCVelocityFeedbackEnv(GazeboEnv):
                     self.command_off_time = self.sim_time  + self.np_random.uniform(*self.command_time_off) 
 
 
+        # call after state is called
+        state = self.state()
+        self.last_measured_error = self.measured_error
+        self.last_true_error = self.true_error
+
         return state, reward, done, info
 
     def is_target_reached(self):
-        return ((np.abs(self.obs.angular_velocity_rpy) >= np.abs(self.omega_target) ) &
-            (np.sign(self.obs.angular_velocity_rpy) == np.sign(self.omega_target)))
+        return ((np.abs(self.rate) >= np.abs(self.omega_target) ) &
+            (np.sign(self.rate) == np.sign(self.omega_target)))
 
     def compute_reward(self):
         dbg = {}
@@ -200,8 +224,8 @@ class GyroErrorESCVelocityFeedbackEnv(GazeboEnv):
 
     def reset(self, percent_done=0):
         self.measured_error = np.zeros(3)
-        self.true_error = np.zeros(3)
         self.last_measured_error = np.zeros(3)
+        self.true_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
         self.pwm_output = np.zeros(4)
 
@@ -217,4 +241,38 @@ class GyroErrorESCVelocityFeedbackEnv(GazeboEnv):
 
         self.command_off_time = None
 
-        return super(GyroErrorESCVelocityFeedbackEnv, self).reset()
+        self.obs = super(GyroErrorGyroDeltaErrorEnv, self).reset()
+
+        return self.state()
+
+    def seed(self, seed=None):
+        self.np_random, seed = seeding.np_random(seed)
+        return [seed]
+
+    def on_observation(self, ob):
+        """ Callback that an observation is ready """
+        return
+
+    def on_reset(self):
+        """ Callback that a reset is occuring. Implement this function to 
+        reset specific environment states."""
+        return
+
+    def is_done(self):
+        """ Return whether simulation is done 
+        
+        Returns:
+            True if done"""
+        return
+
+
+    def desired_state(self):
+        """ Returns the current desired state. Note will be called multiple times 
+        throughout the task allowing for dynamically changing desired states therefore
+        the designer should pay special attention when it is reset.
+
+        Note: This may be a subset or different representation of the actual state.
+        
+        Returns:
+            A numpy array representing the current desired state."""
+        return
