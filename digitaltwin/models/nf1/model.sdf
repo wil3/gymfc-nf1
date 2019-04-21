@@ -34,7 +34,7 @@
     <pose>0 0 0 0 0 0</pose>
 
     <link name='frame'>
-        <pose>0 0 0.037 0 0 0</pose>
+        <pose>0 0 0.037 0 0 1.5708</pose>
         <inertial>
             <pose>0.000000 0.000000 0.007083</pose>
             <mass>0.066</mass>
@@ -76,7 +76,7 @@
     </link>
 
     <link name='battery'>
-        <pose>0 0 0 0 0 0</pose>
+        <pose>0 0 0 0 0 1.5708</pose>
       <inertial>
         <pose>0.000000 0.000000 0.018500</pose>
         <mass>0.194</mass>
@@ -138,7 +138,8 @@
 
     
     <link name="motor_1">
-        <pose>-0.07 0.0805 0.042 0 -0 0</pose>
+
+        <pose>-0.0805 -0.07 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
@@ -218,7 +219,7 @@
 
     
     <link name="motor_2">
-        <pose>-0.07 -0.0805 0.042 0 -0 0</pose>
+        <pose>0.0805 -0.07 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
@@ -298,7 +299,7 @@
 
     
     <link name="motor_3">
-        <pose>0.07 0.0805 0.042 0 -0 0</pose>
+        <pose>-0.0805 0.07 0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
@@ -378,7 +379,7 @@
 
     
     <link name="motor_4">
-        <pose>0.07 -0.0805 0.042 0 -0 0</pose>
+        <pose>0.0805 0.07  0.042 0 -0 0</pose>
       <inertial>
         <pose>0.000000 -0.000000 0.008000</pose>
         <mass>0.02</mass>
@@ -460,7 +461,7 @@
 
     
     <link name="prop_1">
-    <pose>-0.07 0.0805 0.058 0 -0 0</pose>
+    <pose>-0.0805 -0.07  0.058 0 -0 0</pose>
       <inertial>
         <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
@@ -493,11 +494,11 @@
       </collision>
 -->
       <visual name="prop_1_visual">
-        <pose>0 0 0 0 -0 0</pose>
+        <pose>0 0 0 1.5708 -0 3.1415</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
+            <uri>model://nf1/meshes/prop_gemfan_5152R_cw.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -536,7 +537,7 @@
       <turningDirection>cw</turningDirection>
       <timeConstantUp>0.0125</timeConstantUp>
       <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>10000</maxRotVelocity>
+      <maxRotVelocity>3500</maxRotVelocity>
       <motorConstant>8.54858e-06</motorConstant>
       <momentConstant>0.06</momentConstant>
       <motorNumber>0</motorNumber>
@@ -546,7 +547,7 @@
     </plugin>
     
     <link name="prop_2">
-    <pose>-0.07 -0.0805 0.058 0 -0 0</pose>
+    <pose>0.0805 -0.07 0.058 0 -0 0</pose>
       <inertial>
         <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
@@ -579,11 +580,11 @@
       </collision>
 -->
       <visual name="prop_2_visual">
-        <pose>0 0 0 0 -0 0</pose>
+        <pose>0 0 0 1.57080 -0 3.1415</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
+            <uri>model://nf1/meshes/prop_gemfan_5152R_ccw.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -622,7 +623,7 @@
       <turningDirection>ccw</turningDirection>
       <timeConstantUp>0.0125</timeConstantUp>
       <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>10000</maxRotVelocity>
+      <maxRotVelocity>3500</maxRotVelocity>
       <motorConstant>8.54858e-06</motorConstant>
       <momentConstant>0.06</momentConstant>
       <motorNumber>1</motorNumber>
@@ -632,7 +633,7 @@
     </plugin>
     
     <link name="prop_3">
-    <pose>0.07 0.0805 0.058 0 -0 0</pose>
+    <pose>-0.0805 0.07  0.058 0 -0 0</pose>
       <inertial>
         <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
@@ -665,11 +666,11 @@
       </collision>
 -->
       <visual name="prop_3_visual">
-        <pose>0 0 0 0 -0 0</pose>
+        <pose>0 0 0 1.57080 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
+            <uri>model://nf1/meshes/prop_gemfan_5152R_ccw.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -708,7 +709,7 @@
       <turningDirection>ccw</turningDirection>
       <timeConstantUp>0.0125</timeConstantUp>
       <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>10000</maxRotVelocity>
+      <maxRotVelocity>3500</maxRotVelocity>
       <motorConstant>8.54858e-06</motorConstant>
       <momentConstant>0.06</momentConstant>
       <motorNumber>2</motorNumber>
@@ -718,7 +719,7 @@
     </plugin>
     
     <link name="prop_4">
-    <pose>0.07 -0.0805 0.058 0 -0 0</pose>
+    <pose>0.0805 0.07 0.058 0 -0 0</pose>
       <inertial>
         <pose>-0.000004 0.000009 0.002041</pose>
         <mass>0.00511</mass>
@@ -751,11 +752,11 @@
       </collision>
 -->
       <visual name="prop_4_visual">
-        <pose>0 0 0 0 -0 0</pose>
+        <pose>0 0 0 1.57080 -0 0</pose>
         <geometry>
           <mesh>
             <scale>0.001 0.001 0.001</scale>
-            <uri>model://nf1/meshes/prop_50_cw2.dae</uri>
+            <uri>model://nf1/meshes/prop_gemfan_5152R_cw.dae</uri>
           </mesh>
         </geometry>
         <material>
@@ -794,7 +795,7 @@
       <turningDirection>cw</turningDirection>
       <timeConstantUp>0.0125</timeConstantUp>
       <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>10000</maxRotVelocity>
+      <maxRotVelocity>3500</maxRotVelocity>
       <motorConstant>8.54858e-06</motorConstant>
       <momentConstant>0.06</momentConstant>
       <motorNumber>3</motorNumber>
