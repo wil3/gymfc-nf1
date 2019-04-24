@@ -70,6 +70,28 @@ def update_geometry(m):
     #m["inertia"] = list(map(lambda x: "{:f}".format(x), [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
     m["inertia"] = list(map(lambda x:  "{}".format(x) if x > 1e-9 else 0, [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
 
+
+def dump_sdf_parameters(stl_filepath, stl_length_scale, mass):
+    """
+
+    Args: 
+        stl_length_scale: If using units not meters, scale to convert to meters
+    """
+
+    obj = mesh.Mesh.from_file(stl_filepath)
+    volume, cog_raw, inertia = obj.get_mass_properties()
+    cog = " ".join(["{:f}".format(_cog) for _cog in cog_raw * stl_length_scale])
+    print ("Pose=", cog)
+
+    i = inertia * np.power(stl_length_scale, 2) * mass/volume
+    #print ("inertia=", i)
+
+    # Get only the positive top right diagonal
+    positive_inertia = list(map(lambda x:  "{}".format(x) if x > 1e-9 else 0, [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
+
+    print ("Inertia=", positive_inertia)
+
+
 def gen(template_dir, aircraft_config):
     data = None
     with open(aircraft_config) as f:
@@ -145,11 +167,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser("Compute inertia properties for SDF.")
     parser.add_argument('--template-dir', help="Directory where template file exists.")
     parser.add_argument('--aircraft-config', help="Configuration for aircraft")
+    parser.add_argument('--stl-filepath', help="")
+    parser.add_argument('--mass', type=float, help="")
+    parser.add_argument('--scale', type=float, help="")
 
     args = parser.parse_args()
 
     
 #    main(args.stl, args.length_scale, args.mass)
-    gen(args.template_dir, args.aircraft_config)
+    #gen(args.template_dir, args.aircraft_config)
 
+    dump_sdf_parameters(args.stl_filepath, args.scale, args.mass)
 
