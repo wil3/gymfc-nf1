@@ -16,17 +16,17 @@
               <enable_linear_acceleration>true</enable_linear_acceleration>
               <enable_orientation>true</enable_orientation>
           </sensor>
-		  <!--
           <sensor type="esc">
                 <enable_angular_velocity>true</enable_angular_velocity>
                 <enable_temperature>true</enable_temperature>
                 <enable_current>true</enable_current>
           </sensor>
+		  <!--
           <sensor type="battery">
               <enable_voltage>true</enable_voltage>
               <enable_current>true</enable_current>
           </sensor>
--->
+            -->
       </sensors>
     </plugin>
 
@@ -535,15 +535,16 @@
       <jointName>prop_1_joint</jointName>
       <linkName>prop_1</linkName>
       <turningDirection>cw</turningDirection>
-      <timeConstantUp>0.0125</timeConstantUp>
-      <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>3500</maxRotVelocity>
-      <motorConstant>8.54858e-06</motorConstant>
-      <momentConstant>0.06</momentConstant>
+      <timeConstantUp>0.0243</timeConstantUp>
+      <timeConstantDown>0.024</timeConstantDown>
+      <maxRotVelocity>2194</maxRotVelocity>
+      <motorConstant>1.4011e-06</motorConstant>
+      <momentConstant>1.85</momentConstant>
       <motorNumber>0</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
+      <rotorVelocityUnits>rpm</rotorVelocityUnits>
     </plugin>
     
     <link name="prop_2">
@@ -621,15 +622,16 @@
       <jointName>prop_2_joint</jointName>
       <linkName>prop_2</linkName>
       <turningDirection>ccw</turningDirection>
-      <timeConstantUp>0.0125</timeConstantUp>
-      <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>3500</maxRotVelocity>
-      <motorConstant>8.54858e-06</motorConstant>
-      <momentConstant>0.06</momentConstant>
+      <timeConstantUp>0.0243</timeConstantUp>
+      <timeConstantDown>0.024</timeConstantDown>
+      <maxRotVelocity>2194</maxRotVelocity>
+      <motorConstant>1.4011e-06</motorConstant>
+      <momentConstant>1.85</momentConstant>
       <motorNumber>1</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
+      <rotorVelocityUnits>rpm</rotorVelocityUnits>
     </plugin>
     
     <link name="prop_3">
@@ -707,15 +709,16 @@
       <jointName>prop_3_joint</jointName>
       <linkName>prop_3</linkName>
       <turningDirection>ccw</turningDirection>
-      <timeConstantUp>0.0125</timeConstantUp>
-      <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>3500</maxRotVelocity>
-      <motorConstant>8.54858e-06</motorConstant>
-      <momentConstant>0.06</momentConstant>
+      <timeConstantUp>0.0243</timeConstantUp>
+      <timeConstantDown>0.024</timeConstantDown>
+      <maxRotVelocity>2194</maxRotVelocity>
+      <motorConstant>1.4011e-06</motorConstant>
+      <momentConstant>1.85</momentConstant>
       <motorNumber>2</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
+      <rotorVelocityUnits>rpm</rotorVelocityUnits>
     </plugin>
     
     <link name="prop_4">
@@ -793,15 +796,16 @@
       <jointName>prop_4_joint</jointName>
       <linkName>prop_4</linkName>
       <turningDirection>cw</turningDirection>
-      <timeConstantUp>0.0125</timeConstantUp>
-      <timeConstantDown>0.025</timeConstantDown>
-      <maxRotVelocity>3500</maxRotVelocity>
-      <motorConstant>8.54858e-06</motorConstant>
-      <momentConstant>0.06</momentConstant>
+      <timeConstantUp>0.0243</timeConstantUp>
+      <timeConstantDown>0.024</timeConstantDown>
+      <maxRotVelocity>2194</maxRotVelocity>
+      <motorConstant>1.4011e-06</motorConstant>
+      <momentConstant>1.85</momentConstant>
       <motorNumber>3</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
-      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
+      <rotorVelocityUnits>rpm</rotorVelocityUnits>
     </plugin>
     
     <!--
@@ -954,6 +958,7 @@
       <accelerometerRandomWalk>0.006</accelerometerRandomWalk>
       <accelerometerBiasCorrelationTime>300.0</accelerometerBiasCorrelationTime>
       <accelerometerTurnOnBiasSigma>0.196</accelerometerTurnOnBiasSigma>
+      <angularVelocityUnits>deg/s</angularVelocityUnits>
     </plugin>
     <static>0</static>
   </model>
