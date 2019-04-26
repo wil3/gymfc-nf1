@@ -539,7 +539,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>1.85</momentConstant>
+      <momentConstant>0.01</momentConstant>
       <motorNumber>0</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -626,7 +626,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>1.85</momentConstant>
+      <momentConstant>0.01</momentConstant>
       <motorNumber>1</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -713,7 +713,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>1.85</momentConstant>
+      <momentConstant>0.01</momentConstant>
       <motorNumber>2</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -800,7 +800,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>1.85</momentConstant>
+      <momentConstant>0.01</momentConstant>
       <motorNumber>3</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -929,23 +929,6 @@
             </dynamics>
           </axis>
     </joint>
-      <!--
-      <sensor name="imu_sensor" type="imu">
-        <pose>0 0 0 3.141593 0 0</pose>
-        <always_on>1</always_on>
-        <update_rate>1000.0</update_rate>
-      </sensor>
-       -->
-
-    <!--
-    <link name='center_of_thrust'>
-      <pose>0 0.0 0.058 0 -0 0</pose>
-    </link>
-    <joint name="center_of_thrust_joint" type="fixed">
-        <child>center_of_thrust</child>
-        <parent>frame</parent>
-    </joint>
-    -->
     <plugin name='gazebo_imu_plugin' filename='libgazebo_imu_plugin.so'>
       <robotNamespace></robotNamespace>
       <linkName>fc_stack</linkName>
