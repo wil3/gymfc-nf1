@@ -118,22 +118,9 @@
       <velocity_decay/>
       <self_collide>0</self_collide>
     </link>
-    <joint name="battery_joint" type="revolute">
+    <joint name="battery_joint" type="fixed">
         <child>battery</child>
         <parent>frame</parent>
-         <axis>
-            <xyz>0 0 1</xyz>
-            <limit>
-              <lower>0</lower>
-              <upper>0</upper>
-              <effort>0</effort>
-              <velocity>0</velocity>
-            </limit>
-            <dynamics>
-              <spring_reference>0</spring_reference>
-              <spring_stiffness>0</spring_stiffness>
-            </dynamics>
-          </axis>
     </joint>
 
     
@@ -183,38 +170,11 @@
       <self_collide>0</self_collide>
     </link>
 
-    <!--
-     For some reason fixed joint doesnt work, it causes the 
-    parent link to oscillate-->
-        <!--
     <joint name="motor_1_joint" type="fixed">
-        
-        <pose frame="">0 0 0 0 -0 0</pose>
-        <child>motor_1</child>
-        <parent>frame</parent>
-    </joint>
-
-        -->
-    <joint name="motor_1_joint" type="revolute">
         
         <pose>0 0 0 0 -0 0</pose>
         <child>motor_1</child>
         <parent>frame</parent>
-         <axis>
-            <xyz>0 0 1</xyz>
-            <limit>
-              <lower>0</lower>
-              <upper>0</upper>
-              <effort>0</effort>
-              <velocity>0</velocity>
-            </limit>
-            <dynamics>
-              <spring_reference>0</spring_reference>
-              <spring_stiffness>0</spring_stiffness>
-            </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-          </axis>
-
     </joint>
 
     
@@ -263,38 +223,11 @@
       <self_collide>0</self_collide>
     </link>
 
-    <!--
-     For some reason fixed joint doesnt work, it causes the 
-    parent link to oscillate-->
-        <!--
     <joint name="motor_2_joint" type="fixed">
-        
-        <pose frame="">0 0 0 0 -0 0</pose>
-        <child>motor_2</child>
-        <parent>frame</parent>
-    </joint>
-
-        -->
-    <joint name="motor_2_joint" type="revolute">
         
         <pose>0 0 0 0 -0 0</pose>
         <child>motor_2</child>
         <parent>frame</parent>
-         <axis>
-            <xyz>0 0 1</xyz>
-            <limit>
-              <lower>0</lower>
-              <upper>0</upper>
-              <effort>0</effort>
-              <velocity>0</velocity>
-            </limit>
-            <dynamics>
-              <spring_reference>0</spring_reference>
-              <spring_stiffness>0</spring_stiffness>
-            </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-          </axis>
-
     </joint>
 
     
@@ -342,39 +275,10 @@
       <velocity_decay/>
       <self_collide>0</self_collide>
     </link>
-
-    <!--
-     For some reason fixed joint doesnt work, it causes the 
-    parent link to oscillate-->
-        <!--
     <joint name="motor_3_joint" type="fixed">
-        
-        <pose frame="">0 0 0 0 -0 0</pose>
-        <child>motor_3</child>
-        <parent>frame</parent>
-    </joint>
-
-        -->
-    <joint name="motor_3_joint" type="revolute">
-        
         <pose>0 0 0 0 -0 0</pose>
         <child>motor_3</child>
         <parent>frame</parent>
-         <axis>
-            <xyz>0 0 1</xyz>
-            <limit>
-              <lower>0</lower>
-              <upper>0</upper>
-              <effort>0</effort>
-              <velocity>0</velocity>
-            </limit>
-            <dynamics>
-              <spring_reference>0</spring_reference>
-              <spring_stiffness>0</spring_stiffness>
-            </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-          </axis>
-
     </joint>
 
     
@@ -422,39 +326,11 @@
       <velocity_decay/>
       <self_collide>0</self_collide>
     </link>
-
-    <!--
-     For some reason fixed joint doesnt work, it causes the 
-    parent link to oscillate-->
-        <!--
     <joint name="motor_4_joint" type="fixed">
-        
-        <pose frame="">0 0 0 0 -0 0</pose>
-        <child>motor_4</child>
-        <parent>frame</parent>
-    </joint>
-
-        -->
-    <joint name="motor_4_joint" type="revolute">
         
         <pose>0 0 0 0 -0 0</pose>
         <child>motor_4</child>
         <parent>frame</parent>
-         <axis>
-            <xyz>0 0 1</xyz>
-            <limit>
-              <lower>0</lower>
-              <upper>0</upper>
-              <effort>0</effort>
-              <velocity>0</velocity>
-            </limit>
-            <dynamics>
-              <spring_reference>0</spring_reference>
-              <spring_stiffness>0</spring_stiffness>
-            </dynamics>
-        <use_parent_model_frame>1</use_parent_model_frame>
-          </axis>
-
     </joint>
 
     
@@ -539,7 +415,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.01</momentConstant>
+      <momentConstant>0.08</momentConstant>
       <motorNumber>0</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -626,7 +502,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.01</momentConstant>
+      <momentConstant>0.08</momentConstant>
       <motorNumber>1</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -713,7 +589,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.01</momentConstant>
+      <momentConstant>0.08</momentConstant>
       <motorNumber>2</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -800,7 +676,7 @@
       <timeConstantDown>0.024</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.01</momentConstant>
+      <momentConstant>0.08</momentConstant>
       <motorNumber>3</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -912,22 +788,9 @@
       <velocity_decay/>
       <self_collide>0</self_collide>
     </link>
-    <joint name="fc_stack_joint" type="revolute">
+    <joint name="fc_stack_joint" type="fixed">
         <child>fc_stack</child>
         <parent>frame</parent>
-         <axis>
-            <xyz>0 0 1</xyz>
-            <limit>
-              <lower>0</lower>
-              <upper>0</upper>
-              <effort>0</effort>
-              <velocity>0</velocity>
-            </limit>
-            <dynamics>
-              <spring_reference>0</spring_reference>
-              <spring_stiffness>0</spring_stiffness>
-            </dynamics>
-          </axis>
     </joint>
     <plugin name='gazebo_imu_plugin' filename='libgazebo_imu_plugin.so'>
       <robotNamespace></robotNamespace>

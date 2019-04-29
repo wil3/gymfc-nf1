@@ -48,7 +48,7 @@ def sdf_cog(cog):
 def sdf_inertia(i):
     """ SDF assumes symmetric inertia matrix so only 6 above-diagonal elements
     are used """
-    print ("<inertia>\n\t<ixx>{0:f}</ixx>\n\t<ixy>{1:f}</ixy>\n\t<ixz>{2:f}</ixz>\n\t<iyy>{3:f}</iyy>\n\t<iyz>{4:f}</iyz>\n\t<izz>{5:f}</izz>\n</inertia>".format(*i[0,:], i[1,1], i[1,2], i[2,2]))
+    print ("<inertia>\n\t<ixx>{:f}</ixx>\n\t<ixy>{:f}</ixy>\n\t<ixz>{:f}</ixz>\n\t<iyy>{:f}</iyy>\n\t<iyz>{:f}</iyz>\n\t<izz>{:f}</izz>\n</inertia>".format(i[0,0],i[0,1], i[0,2], i[1,1], i[1,2], i[2,2]))
 
 
 def render_from_template(directory, template_name, **kwargs):
@@ -83,6 +83,7 @@ def dump_sdf_parameters(stl_filepath, stl_length_scale, mass):
     cog = " ".join(["{:f}".format(_cog) for _cog in cog_raw * stl_length_scale])
     print ("Pose=", cog)
 
+    print ("Unscaled Inertia:", inertia)
     i = inertia * np.power(stl_length_scale, 2) * mass/volume
     #print ("inertia=", i)
 
@@ -90,6 +91,8 @@ def dump_sdf_parameters(stl_filepath, stl_length_scale, mass):
     positive_inertia = list(map(lambda x:  "{}".format(x) if x > 1e-9 else 0, [i[0, 0], i[0, 1], i[0, 2], i[1, 1], i[1,2], i[2,2] ] ))
 
     print ("Inertia=", positive_inertia)
+    sdf_inertia(i)
+
 
 
 def gen(template_dir, aircraft_config):
