@@ -37,6 +37,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.output_history = []
         self.output_history.append(np.zeros(4))
         self.target_reached = np.array([False, False, False])
+        self.y = np.zeros(4)
 
         super().__init__(aircraft_config=aircraft_config)
         high = np.array([1.0] * self.motor_count)
@@ -67,6 +68,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         action = np.clip(action, self.action_space.low, self.action_space.high) 
 
         y = self._action_to_control_signal(action)
+        self.y = y
 
         self.output_history.append(y)
         self.obs = self.step_sim(y)
@@ -99,6 +101,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         if self.sim_time >= self.next_command_time: # Issue new command
             self.next_command_time = self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
+            self.target_reached = np.array([False, False, False])
 
 
         # call after state is called
@@ -147,7 +150,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         # and not a penalty
         if self.target_reached.all():
             # Bonus for decreasing effort
-            effort = np.sum(self.pwm_output)/4000.
+            effort = np.sum(self.y)/4.0
             dbg["effort_bonus"] = effort
             r +=  alpha * (1 - effort)
 
@@ -159,40 +162,40 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
             # Bonus for stability 
             last_two_outputs = self.output_history[-2:]
-            pwm_diff = np.abs(np.diff(last_two_outputs, axis=0))
-            dbg["pwm_diff"] = np.array_str(pwm_diff)
+            y_diff = np.abs(np.diff(last_two_outputs, axis=0))
+            dbg["y_diff"] = np.array_str(y_diff)
             max_diff = 100 * 100
-            pwm_diff_scaled = np.clip(np.power(pwm_diff, 2), 0, max_diff)
+            y_diff_scaled = np.clip(np.power(y_diff, 2), 0, max_diff)
 
             
             nonzero_mask = np.ones(4)
             # If the rate is non zero  then at least 2 motors must
             # be enabled
             if (self.omega_target != np.zeros(3)).any():
-                num_motors_at_zero = np.sum(self.pwm_output == np.zeros(4))
+                num_motors_at_zero = np.sum(self.y == np.zeros(4))
                 if (num_motors_at_zero > 2):
                     # If any are zero the result is zero 
                     nonzero_mask = np.product(last_two_outputs, axis=0) > 0
 
-            pwm_bonus = beta * np.sum((max_diff - pwm_diff_scaled) * nonzero_mask)
-            dbg["pwm_bonus"] = pwm_bonus
-            r += pwm_bonus
+            delta_y_bonus = beta * np.sum((max_diff - y_diff_scaled) * nonzero_mask)
+            dbg["delta_y_bonus"] = delta_y_bonus
+            r += delta_y_bonus
 
 
 
         # Non-zero command, at least 2 motors should be on
         if (self.omega_target != np.zeros(3)).any():
-            num_motors_at_zero = np.sum(self.pwm_output == np.zeros(4))
+            num_motors_at_zero = np.sum(self.y == np.zeros(4))
             if (num_motors_at_zero > 2):
                 zero_penalty= 10000 * (num_motors_at_zero-2)
-                dbg["pwm_zero_penalty"] = zero_penalty 
+                dbg["y_zero_penalty"] = zero_penalty 
                 r -= zero_penalty
         # This should never happen, it would only mean sp=0 and full throttle
         # Dont oversaturate ever
         
-        saturation_penalty = 10000 * np.sum(self.pwm_output == np.array([1000, 1000, 1000, 1000]))
-        dbg["saturation_penalty"] = saturation_penalty
-        r-= saturation_penalty
+        #saturation_penalty = 10000 * np.sum(self.y == np.ones(4)))
+        #dbg["saturation_penalty"] = saturation_penalty
+        #r-= saturation_penalty
 
 
         #if (self.omega_target == np.zeros(3)).all():
@@ -226,7 +229,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.last_measured_error = np.zeros(3)
         self.true_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
-        self.pwm_output = np.zeros(4)
+        self.y = np.zeros(4)
 
         self.omega_target = self.sample_target() 
 
