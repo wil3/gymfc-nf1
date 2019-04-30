@@ -131,7 +131,7 @@ def eval(env, pi, num_trials, flight_log, discover_envelope=False, envelope_samp
 
     for i in range(num_trials):
         pi.reset()
-        ob = env.reset(percent_done=percent_done)
+        ob = env.reset()
         if len(setpoints) > 0:
             env.omega_target = np.array(setpoints.pop(0))
             print ("Setpoint set at command line, setting to ", env.omega_target)
@@ -139,9 +139,9 @@ def eval(env, pi, num_trials, flight_log, discover_envelope=False, envelope_samp
         actual = np.zeros(3)
         while True:
 
-            ac = pi.action(ob, env.sim_time, None, None)
+            ac = pi.action(ob, None, None, None)
 
-            ob, done, reward = env.step(ac)
+            ob, done, reward = env.execute(ac)
 
             flight_log.add(ob, reward, ac, env.gym.omega_target)
 

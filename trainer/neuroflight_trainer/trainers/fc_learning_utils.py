@@ -49,9 +49,10 @@ class FlightLog:
             self.add(step, state, r, action, i)
 
     def add(self, state, reward, action, target):
-        record = np.concatenate([[state], [reward], [action], [target]])
+        record = state.tolist() + [reward] + action.tolist() + target.tolist()
+        #record = np.concatenate([[state], [reward], [action], [target]])
 
-        self.log.append(record.flatten())
+        self.log.append(record)
 
     def save(self, index, input_size):
         input_header = ""
