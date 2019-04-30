@@ -172,7 +172,6 @@ def load_graph(frozen_graph_filename):
     return graph
 
 def evaluate(env, num_trials, seed, evaluation_results_dir, model_dir, render,  checkpoint_path=None, q=None, fixed=False, percent_done=-1, discover_envelope=False, envelope_sample=0, input=[], num_input_nodes=None, num_output_nodes=None, sp=None, include_input=False):
-    env = None
     try:
         
         checkpoint = tf.train.get_checkpoint_state(model_dir) 
