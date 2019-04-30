@@ -148,7 +148,7 @@ def eval(env, pi, num_trials, flight_log, discover_envelope=False, envelope_samp
             flight_log.add(ob, reward, ac, env.gym.omega_target)
 
             if done:
-                flight_log.save(ep_number)
+                flight_log.save(ep_number, ob.shape[0])
                 flight_log.clear()
                 ep_number += 1
                 break
@@ -310,7 +310,6 @@ class OndemandEvals:
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser("Evaluate each algorithm")
-    parser.add_argument('--env-id', type=str, default='')
     parser.add_argument('--num-trials', type=int, default=1)
     parser.add_argument('--seed', help='RNG seed', type=int, default=17)
     parser.add_argument('--log-dir', type=str, default='./', help="Evaluation result directory")
