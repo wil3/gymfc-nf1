@@ -308,6 +308,7 @@ class OndemandEvals:
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser("Evaluate each algorithm")
+    parser.add_argument('aircraftconfig', help="File path of the aircraft SDF.")
     parser.add_argument('--num-trials', type=int, default=1)
     parser.add_argument('--seed', help='RNG seed', type=int, default=17)
     parser.add_argument('--log-dir', type=str, default='./', help="Evaluation result directory")
