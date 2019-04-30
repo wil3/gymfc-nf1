@@ -18,8 +18,8 @@
           </sensor>
           <sensor type="esc">
                 <enable_angular_velocity>true</enable_angular_velocity>
-                <enable_temperature>true</enable_temperature>
-                <enable_current>true</enable_current>
+                <enable_temperature>false</enable_temperature>
+                <enable_current>false</enable_current>
           </sensor>
 		  <!--
           <sensor type="battery">

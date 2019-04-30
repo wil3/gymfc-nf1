@@ -5,7 +5,7 @@ from gym import spaces
 from gym.utils import seeding
 from gymfc.envs.fc_env import FlightControlEnv
 
-class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
+class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
     PWM_TOL = 1 #+- 1 microseconds
     def __init__(self,  
                  omega_bounds = [], 
@@ -39,10 +39,11 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.target_reached = np.array([False, False, False])
         self.y = np.zeros(4)
 
-        super().__init__(aircraft_config=aircraft_config)
+        super().__init__(aircraft_config=aircraft_config, verbose=False)
         high = np.array([1.0] * self.motor_count)
         self.action_space = spaces.Box(-high, high, dtype=np.float32)
-        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(6,), dtype=np.float32)
+        # TODO make this dynamic based on whats enabled
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(14,), dtype=np.float32)
 
         self.command_sent = False
 
@@ -53,7 +54,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.true_error = np.zeros(3)
         self.last_measured_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
-        self.rate = np.zeros(3)
+        self.imu_angular_velocity_rpy = np.zeros(3)
 
 
     def _action_to_control_signal(self, action):
@@ -63,7 +64,6 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         return np.array([ ((m + 1) * 0.5) for m in action])
         
     def step(self, action):
-        print ("Stepping...")
         #FIXME What should be the action range 0-1?
         action = np.clip(action, self.action_space.low, self.action_space.high) 
 
@@ -72,10 +72,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         self.output_history.append(y)
         self.obs = self.step_sim(y)
-        print ("Received ", self.obs)
-        self.rate = self.obs[:]
-        self.true_error = self.omega_target - self.rate
-        self.measured_error = self.omega_target - self.rate
+        self.true_error = self.omega_target - self.imu_angular_velocity_rpy
+        self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
 
         done = self.sim_time >= self.max_sim_time
         reward, dbg = self.compute_reward()
@@ -112,8 +110,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         return state, reward, done, info
 
     def is_target_reached(self):
-        return ((np.abs(self.rate) >= np.abs(self.omega_target) ) &
-            (np.sign(self.rate) == np.sign(self.omega_target)))
+        return ((np.abs(self.imu_angular_velocity_rpy) >= np.abs(self.omega_target) ) &
+            (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
         dbg = {}
@@ -213,7 +211,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
     def state(self):
         """ Get the current state """
-        state = self.ob.copy()
+        state = self.obs.copy()
         # 0..2 angular velocity
         state[:3] -= self.omega_target
         # Acceleration
@@ -224,7 +222,6 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         return state 
 
     def reset(self, percent_done=0):
-        print ("Resetting...")
         self.measured_error = np.zeros(3)
         self.last_measured_error = np.zeros(3)
         self.true_error = np.zeros(3)
@@ -237,9 +234,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.output_history = []
         self.output_history.append(np.zeros(4))
 
-        self.ob = super().reset()
-        self.rate = self.obs[:]
-        self.measured_error = self.omega_target - self.rate
+        self.obs = super().reset()
+        self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
 
         return self.state()
 
