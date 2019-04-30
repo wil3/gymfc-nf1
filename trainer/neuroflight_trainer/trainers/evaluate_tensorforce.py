@@ -1,6 +1,4 @@
 import argparse
-import gym
-import gymfc
 
 #from mpi4py import MPI
 
@@ -10,12 +8,12 @@ import sys
 import numpy as np
 import math
 
-from gym import error, spaces, utils
 import traceback
 import time
 import queue
 from multiprocessing import Process,Queue
 from neuroflight_trainer.trainers.fc_learning_utils import FlightLog
+from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
 
 
 class Policy(object):
