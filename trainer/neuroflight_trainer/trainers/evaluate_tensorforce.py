@@ -1,9 +1,6 @@
 import argparse
 import gym
-try:
-    import gymfc
-except:
-    import gym_flightcontrol
+import gymfc
 
 #from mpi4py import MPI
 
@@ -18,7 +15,7 @@ import traceback
 import time
 import queue
 from multiprocessing import Process,Queue
-from baselines.common.fc_learning_utils import FlightLog
+from neuroflight_trainer.trainers.fc_learning_utils import FlightLog
 
 
 class Policy(object):
@@ -143,38 +140,17 @@ def eval(env, pi, num_trials, flight_log, discover_envelope=False, envelope_samp
         sim_time = 0
         actual = np.zeros(3)
         while True:
-            #ac,_ = pi.act(False, ob)
-            try: #gym_flightcontrol
-                desired = env.sp_rates
-                actual = env.current_rate_rpy
-            except:
-                try: #gymfc
-                    actual=env.obs.angular_velocity_rpy
-                except: #gymfc-dev 
-                    try:
-                        actual = env.true_angular_velocity_rpy
-                    except:
-                        print ("IMU values not set!")
-                desired = env.omega_target
 
+            ac = pi.action(ob, env.sim_time, None, None)
 
-            ac = pi.action(ob, env.sim_time, desired, actual)
+            ob, done, reward = env.step(ac)
 
-            ob, reward, done, info = env.step(ac)
-            if include_input:
-                if "debug" in info:
-                    info["debug"].update({"obs": np.array_str(ob)})
-                else:
-                    info["debug"] = {"obs": np.array_str(ob)}
-
-            flight_log.add(ep_number, ob, reward, ac, info)
+            flight_log.add(ob, reward, ac, env.gym.omega_target)
 
             if done:
                 flight_log.save(ep_number)
                 flight_log.clear()
                 ep_number += 1
-                #ob = env.reset()
-                #print_progress(ep_number + 1, num_trials, prefix = 'Progress:', suffix = 'Complete', bar_length = 50)
                 break
     env.close()
 
@@ -197,7 +173,7 @@ def load_graph(frozen_graph_filename):
         tf.import_graph_def(graph_def, name="prefix")
     return graph
 
-def evaluate(alg, env_id, num_trials, seed, flight_log_dir, model_dir, render,  checkpoint_path=None, q=None, fixed=False, percent_done=-1, discover_envelope=False, envelope_sample=0, input=[], num_input_nodes=None, num_output_nodes=None, sp=None, include_input=False):
+def evaluate(env, num_trials, seed, evaluation_results_dir, model_dir, render,  checkpoint_path=None, q=None, fixed=False, percent_done=-1, discover_envelope=False, envelope_sample=0, input=[], num_input_nodes=None, num_output_nodes=None, sp=None, include_input=False):
     env = None
     try:
         
@@ -205,9 +181,8 @@ def evaluate(alg, env_id, num_trials, seed, flight_log_dir, model_dir, render,  
         input_checkpoint = checkpoint.model_checkpoint_path
         #rank = MPI.COMM_WORLD.Get_rank()
         workerseed = 0# seed + 1000000 * rank
-        flight_log = FlightLog(flight_log_dir)
+        flight_log = FlightLog(evaluation_results_dir)
 
-        env = gym.make(env_id)
         env.seed(workerseed)
 
         with tf.Session(graph=tf.Graph()) as sess:
@@ -217,7 +192,7 @@ def evaluate(alg, env_id, num_trials, seed, flight_log_dir, model_dir, render,  
             x1 = graph.get_tensor_by_name('ppo/state-state:0') 
             x2 = graph.get_tensor_by_name('ppo/deterministic:0')
             x3 = graph.get_tensor_by_name('ppo/independent:0')
-            y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
+            y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
 
             pi = TensorforcePolicy(sess, x1, x2, x3, y)
             eval(env, 
@@ -280,7 +255,7 @@ class OndemandEvals:
         return [name for name in os.listdir(a_dir)
             if os.path.isdir(os.path.join(a_dir, name))]
 
-    def monitor(self, alg, env_id, num_trials, seed, flight_log_dir, graph, render, max_timesteps, incbounds=False, fixed=False):
+    def monitor(self, env, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False):
         checkpoint_dir = graph
 
         c=0
@@ -293,7 +268,7 @@ class OndemandEvals:
         max_timestep = 0
         current_timestep = 0
         # If restarting see which ones have already been completed and add to the done queue
-        self.done_queue = self.get_immediate_subdirectories(flight_log_dir)
+        self.done_queue = self.get_immediate_subdirectories(evaluation_results_dir)
         while True:
             self._update_eval_queue(checkpoint_dir)
             if len(self.processing_queue) > 0:
@@ -305,13 +280,13 @@ class OndemandEvals:
                 #dir_name = os.path.splitext(relpath)[0]
                 checkpoint_timestep = int(relpath.split("-")[-1])
 
-                log_dir = os.path.join(flight_log_dir, str(checkpoint_timestep) + "/")
+                log_dir = os.path.join(evaluation_results_dir, str(checkpoint_timestep) + "/")
                 q = Queue()
                 if incbounds:
                     percent_done = checkpoint_timestep/max_timesteps
-                    p = Process(target=evaluate, args=(alg, env_id, num_trials, seed, log_dir, graph, render, checkpoint_path, q,fixed, percent_done))
+                    p = Process(target=evaluate, args=(env, num_trials, seed, log_dir, graph, render, checkpoint_path, q,fixed, percent_done))
                 else: 
-                    p = Process(target=evaluate, args=(alg, env_id, num_trials, seed, log_dir, graph, render, checkpoint_path,q,fixed))
+                    p = Process(target=evaluate, args=(env, num_trials, seed, log_dir, graph, render, checkpoint_path,q,fixed))
                 p.start()
                 p.join()
                 self.done_queue.append(str(checkpoint_timestep))
@@ -338,7 +313,7 @@ if __name__ == "__main__":
     parser.add_argument('--env-id', type=str, default='')
     parser.add_argument('--num-trials', type=int, default=1)
     parser.add_argument('--seed', help='RNG seed', type=int, default=17)
-    parser.add_argument('--log-dir', type=str, default='./')
+    parser.add_argument('--log-dir', type=str, default='./', help="Evaluation result directory")
     parser.add_argument('--graph', type=str, help="Requireed if using a neural controller, if directory is given looks for checkpoint otherwise specify PB file", default='./')
     parser.add_argument('--alg', help="NN type is required if using a checkpoint rather than PB. Options are: pid, trpo, ppo, ddpg", type=str, default="pid")
     parser.add_argument('--render', help="Display GUI", action="store_true" )
@@ -363,10 +338,19 @@ if __name__ == "__main__":
     parser.add_argument('--fixed', help="Set fixed setpoints to use, only use with environments that have a fixed setpoint", action="store_true")
     args = parser.parse_args()
 
+    max_sim_time = 30 # seconds
+    max_command_change = 800 # max deg/s change between commands
+    omega_bounds = [-1200, 1200]
+    env = GymFCEnv (
+        omega_bounds,
+        max_command_change,
+        max_sim_time = max_sim_time, 
+        aircraft_config = args.aircraftconfig)
+
 
     if args.monitor:
         e = OndemandEvals()
-        e.monitor(args.alg, args.env_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed)
+        e.monitor(env, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed)
 
     elif args.input:
         evaluate(args.alg, args.env_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, discover_envelope=args.envelope, envelope_sample=args.envelope_samples, input=args.input, num_input_nodes=args.num_input_nodes, num_output_nodes=args.num_output_nodes)
