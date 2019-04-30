@@ -181,7 +181,7 @@ def evaluate(env, num_trials, seed, evaluation_results_dir, model_dir, render,  
         workerseed = 0# seed + 1000000 * rank
         flight_log = FlightLog(evaluation_results_dir)
 
-        env.seed(workerseed)
+        env.gym.seed(workerseed)
 
         with tf.Session(graph=tf.Graph()) as sess:
             saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
