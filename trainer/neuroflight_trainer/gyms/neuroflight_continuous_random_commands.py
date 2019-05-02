@@ -94,7 +94,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         self.last_measured_error = self.measured_error
         self.last_true_error = self.true_error
 
-        return state, reward, done
+        return state, reward, done, {}
 
     def is_target_reached(self):
         return ((np.abs(self.imu_angular_velocity_rpy) >= np.abs(self.omega_target) ) &
