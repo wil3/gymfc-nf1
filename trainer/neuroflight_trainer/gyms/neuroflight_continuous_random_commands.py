@@ -40,8 +40,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         self.y = np.zeros(4)
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
-        high = np.array([1.0] * self.motor_count)
-        self.action_space = spaces.Box(-high, high, dtype=np.float32)
+
+        self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
         # TODO make this dynamic based on whats enabled
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(14,), dtype=np.float32)
 
@@ -64,30 +64,17 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         return np.array([ ((m + 1) * 0.5) for m in action])
         
     def step(self, action):
-        #FIXME What should be the action range 0-1?
-        action = np.clip(action, self.action_space.low, self.action_space.high) 
 
-        y = self._action_to_control_signal(action)
-        self.y = y
+        self.y = action
 
-        self.output_history.append(y)
-        self.obs = self.step_sim(y)
+        self.output_history.append(self.y)
+        self.obs = self.step_sim(self.y)
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
         self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
 
         done = self.sim_time >= self.max_sim_time
         reward, dbg = self.compute_reward()
 
-        # TODO Log in Gymfc
-        info = {"sim_time": self.sim_time, 
-                "sp": self.omega_target, 
-                #"current_rpy": self.omega_actual, 
-                "y0":y[0], 
-                "y1":y[1], 
-                "y2":y[2], 
-                "y3":y[3]
-                }
-        info.update({"debug": dbg})
 
         """ We are changing how the target is selected. It is possible is returning to 
         zero in which the agent has to do nothing can cause them to wait to do nothing.
@@ -107,7 +94,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         self.last_measured_error = self.measured_error
         self.last_true_error = self.true_error
 
-        return state, reward, done, info
+        return state, reward, done
 
     def is_target_reached(self):
         return ((np.abs(self.imu_angular_velocity_rpy) >= np.abs(self.omega_target) ) &
