@@ -171,7 +171,16 @@ def load_graph(frozen_graph_filename):
         tf.import_graph_def(graph_def, name="prefix")
     return graph
 
-def evaluate(env, num_trials, seed, evaluation_results_dir, model_dir, render,  checkpoint_path=None, q=None, fixed=False, percent_done=-1, discover_envelope=False, envelope_sample=0, input=[], num_input_nodes=None, num_output_nodes=None, sp=None, include_input=False):
+def evaluate(num_trials, seed, evaluation_results_dir, model_dir, render,  checkpoint_path=None, q=None, fixed=False, percent_done=-1, discover_envelope=False, envelope_sample=0, input=[], num_input_nodes=None, num_output_nodes=None, sp=None, include_input=False):
+
+    max_sim_time = 30 # seconds
+    max_command_change = 800 # max deg/s change between commands
+    omega_bounds = [-1200, 1200]
+    env = GymFCEnv (
+        omega_bounds,
+        max_command_change,
+        max_sim_time = max_sim_time, 
+        aircraft_config = args.aircraftconfig)
     try:
         
         checkpoint = tf.train.get_checkpoint_state(model_dir) 
@@ -252,7 +261,7 @@ class OndemandEvals:
         return [name for name in os.listdir(a_dir)
             if os.path.isdir(os.path.join(a_dir, name))]
 
-    def monitor(self, env, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False):
+    def monitor(self, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False):
         checkpoint_dir = graph
 
         c=0
@@ -281,9 +290,9 @@ class OndemandEvals:
                 q = Queue()
                 if incbounds:
                     percent_done = checkpoint_timestep/max_timesteps
-                    p = Process(target=evaluate, args=(env, num_trials, seed, log_dir, graph, render, checkpoint_path, q,fixed, percent_done))
+                    p = Process(target=evaluate, args=(num_trials, seed, log_dir, graph, render, checkpoint_path, q,fixed, percent_done))
                 else: 
-                    p = Process(target=evaluate, args=(env, num_trials, seed, log_dir, graph, render, checkpoint_path,q,fixed))
+                    p = Process(target=evaluate, args=(num_trials, seed, log_dir, graph, render, checkpoint_path,q,fixed))
                 p.start()
                 p.join()
                 self.done_queue.append(str(checkpoint_timestep))
@@ -335,19 +344,11 @@ if __name__ == "__main__":
     parser.add_argument('--fixed', help="Set fixed setpoints to use, only use with environments that have a fixed setpoint", action="store_true")
     args = parser.parse_args()
 
-    max_sim_time = 30 # seconds
-    max_command_change = 800 # max deg/s change between commands
-    omega_bounds = [-1200, 1200]
-    env = GymFCEnv (
-        omega_bounds,
-        max_command_change,
-        max_sim_time = max_sim_time, 
-        aircraft_config = args.aircraftconfig)
 
 
     if args.monitor:
         e = OndemandEvals()
-        e.monitor(env, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed)
+        e.monitor(args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed)
 
     elif args.input:
         evaluate(args.alg, args.env_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, discover_envelope=args.envelope, envelope_sample=args.envelope_samples, input=args.input, num_input_nodes=args.num_input_nodes, num_output_nodes=args.num_output_nodes)
