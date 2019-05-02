@@ -97,7 +97,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         """
         
         if self.sim_time >= self.next_command_time: # Issue new command
-            self.next_command_time = self.np_random.uniform(*self.command_time_range)
+            self.next_command_time = self.sim_time + self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
             self.target_reached = np.array([False, False, False])
 
