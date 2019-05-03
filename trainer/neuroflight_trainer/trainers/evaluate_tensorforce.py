@@ -65,6 +65,19 @@ class TensorforcePolicy(Policy):
     def reset(self):
         pass
 
+class BaselinesPolicy(Policy):
+    def __init__(self, sess):
+        graph = tf.get_default_graph()
+        self.x = graph.get_tensor_by_name('pi/ob:0') 
+        self.y = graph.get_tensor_by_name('pi/pol/final/BiasAdd:0')
+        self.sess = sess
+
+    def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
+
+        y_out = self.sess.run(self.y, feed_dict={self.x:[state] })
+        return y_out[0]
+
+
 class MLPPolicy(Policy):
     def __init__(self, pi):
         self.pi = pi
@@ -104,7 +117,7 @@ def build_setpoints(bounds, step=10):
                 setpoints.append(sp)
     return setpoints
 
-def eval(env, pi, num_trials, flight_log, discover_envelope=False, envelope_sample=0, sp=None, include_input=False, percent_done=-1, fixed=False):
+def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, envelope_sample=0, sp=None, fixed=False):
     setpoints=[]
     ep_number = 0
     #print_progress(0, num_trials, prefix = 'Progress:', suffix = 'Complete', bar_length = 50)
@@ -171,7 +184,19 @@ def load_graph(frozen_graph_filename):
         tf.import_graph_def(graph_def, name="prefix")
     return graph
 
-def evaluate(num_trials, seed, evaluation_results_dir, model_dir, render,  checkpoint_path=None, q=None, fixed=False, percent_done=-1, discover_envelope=False, envelope_sample=0, input=[], num_input_nodes=None, num_output_nodes=None, sp=None, include_input=False):
+def evaluate(num_trials, 
+             seed, 
+             evaluation_results_dir, 
+             model_dir, 
+             render,  
+             checkpoint_path=None, 
+             exception_q=None, 
+             fixed=False, 
+             trainer=None):
+    """
+    Args:
+
+    """
 
     max_sim_time = 30 # seconds
     max_command_change = 800 # max deg/s change between commands
@@ -181,6 +206,7 @@ def evaluate(num_trials, seed, evaluation_results_dir, model_dir, render,  check
         max_command_change,
         max_sim_time = max_sim_time, 
         aircraft_config = args.aircraftconfig)
+
     try:
         
         checkpoint = tf.train.get_checkpoint_state(model_dir) 
@@ -191,35 +217,37 @@ def evaluate(num_trials, seed, evaluation_results_dir, model_dir, render,  check
 
         env.gym.seed(workerseed)
 
-        with tf.Session(graph=tf.Graph()) as sess:
-            saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
-            saver.restore(sess, input_checkpoint)
-            graph = tf.get_default_graph()
+        pi = None
+
+        #sess = tf.Session(graph=g)
+
+        if trainer == "tensorforce":
             x1 = graph.get_tensor_by_name('ppo/state-state:0') 
             x2 = graph.get_tensor_by_name('ppo/deterministic:0')
             x3 = graph.get_tensor_by_name('ppo/independent:0')
             y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
 
             pi = TensorforcePolicy(sess, x1, x2, x3, y)
-            eval(env, 
-                 pi, 
-                 num_trials, 
-                 flight_log, 
-                 discover_envelope, 
-                 envelope_sample,
-                 sp=sp, 
-                 include_input=include_input, 
-                 fixed=fixed)
             #y_out = sess.run(y, feed_dict={x1:[ob], x2:True, x3:True })
             #print ("Out=", y_out)
+        elif trainer == "baselines":
+            with tf.Session() as sess:
+                saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
+                saver.restore(sess, input_checkpoint)
+                pi = BaselinesPolicy(sess)
+
+                execute_flight(env, 
+                     pi, 
+                     num_trials, 
+                     flight_log)
 
     except Exception as e:
         print("exception=", e)
         traceback.print_tb(sys.exc_info()[2])
         if env:
             env.close()
-        if q:
-            q.put(e)
+        if exception_q:
+            exception_q.put(e)
         else:
             raise e
 
@@ -261,7 +289,7 @@ class OndemandEvals:
         return [name for name in os.listdir(a_dir)
             if os.path.isdir(os.path.join(a_dir, name))]
 
-    def monitor(self, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False):
+    def monitor(self, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False, trainer=None):
         checkpoint_dir = graph
 
         c=0
@@ -288,11 +316,7 @@ class OndemandEvals:
 
                 log_dir = os.path.join(evaluation_results_dir, str(checkpoint_timestep) + "/")
                 q = Queue()
-                if incbounds:
-                    percent_done = checkpoint_timestep/max_timesteps
-                    p = Process(target=evaluate, args=(num_trials, seed, log_dir, graph, render, checkpoint_path, q,fixed, percent_done))
-                else: 
-                    p = Process(target=evaluate, args=(num_trials, seed, log_dir, graph, render, checkpoint_path,q,fixed))
+                p = Process(target=evaluate, args=(num_trials, seed, log_dir, graph, render, checkpoint_path,q, fixed, trainer))
                 p.start()
                 p.join()
                 self.done_queue.append(str(checkpoint_timestep))
@@ -321,6 +345,7 @@ if __name__ == "__main__":
     parser.add_argument('--seed', help='RNG seed', type=int, default=17)
     parser.add_argument('--log-dir', type=str, default='./', help="Evaluation result directory")
     parser.add_argument('--graph', type=str, help="Requireed if using a neural controller, if directory is given looks for checkpoint otherwise specify PB file", default='./')
+    parser.add_argument('--trainer', type=str, help="baselines or tensorforce")
     parser.add_argument('--alg', help="NN type is required if using a checkpoint rather than PB. Options are: pid, trpo, ppo, ddpg", type=str, default="pid")
     parser.add_argument('--render', help="Display GUI", action="store_true" )
 
@@ -346,16 +371,6 @@ if __name__ == "__main__":
 
 
 
-    if args.monitor:
-        e = OndemandEvals()
-        e.monitor(args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed)
-
-    elif args.input:
-        evaluate(args.alg, args.env_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, discover_envelope=args.envelope, envelope_sample=args.envelope_samples, input=args.input, num_input_nodes=args.num_input_nodes, num_output_nodes=args.num_output_nodes)
-    elif args.sp:
-        evaluate(args.alg, args.env_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, discover_envelope=args.envelope, envelope_sample=args.envelope_samples, sp=args.sp, include_input=args.include_input)
-    else:
-        evaluate(args.alg, args.env_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, discover_envelope=args.envelope, envelope_sample=args.envelope_samples)
-    #realtime_env(args.assets, args.world)
-
+    e = OndemandEvals()
+    e.monitor(args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed, trainer=args.trainer)
 

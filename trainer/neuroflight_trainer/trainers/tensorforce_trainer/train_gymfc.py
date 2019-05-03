@@ -107,7 +107,7 @@ def main():
 
     preprocessing_config = [
         {
-            "type": "normalize"
+            "type": "standardize"
         }
 
     ]

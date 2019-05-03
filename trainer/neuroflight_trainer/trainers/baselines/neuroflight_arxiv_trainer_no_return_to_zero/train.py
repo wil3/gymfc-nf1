@@ -1,5 +1,5 @@
 from baselines.ppo1.run_flightcontrol import train
-from neuroflight_trainer.neuroflight_arxiv_trainer_no_return_to_zero import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
+from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
 import os.path
 import time
 import datetime
@@ -11,13 +11,14 @@ def get_commit_hash():
     return commit
 
 def get_training_name():
-    t=datetime.date.fromtimestamp(time.time())
-    timestamp = t.strftime('%y%m%d-%H%M%S')
+    now = datetime.datetime.now()
+    timestamp = now.strftime('%y%m%d-%H%M%S')
     return get_commit_hash() + "_" + timestamp
 
 if __name__ == '__main__':
 
-    TRAINING_HOME = "/home/wil/workspace/buflightdev/training_results"
+    TRAINING_HOME = "/data/wil/projects/gymfc/training/results"
+    aircraft_config="/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
 
     training_dir = os.path.join(TRAINING_HOME, get_training_name())
     print ("Storing results to ", training_dir)
@@ -36,7 +37,6 @@ if __name__ == '__main__':
     epochs = 10
 
     # Environment parameters
-    aircraft_config="/home/wil/workspace/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
     max_sim_time = 30 # seconds
     max_command_change = 800 # max deg/s change between commands
     omega_bounds = [-1200, 1200]
@@ -51,10 +51,11 @@ if __name__ == '__main__':
         env, 
         timesteps, 
         seed, 
-        #flight_log_dir, # Only log during evaluation
-        ckpt_dir = ckpt_dir,
-        render = render,
-        ckpt_freq = ckpt_freq, 
+        None,
+        ckpt_dir,
+        render,
+        None,
+        ckpt_freq, 
         schedule = schedule, 
         optim_stepsize = step_size, 
         horizon = horizon, 
