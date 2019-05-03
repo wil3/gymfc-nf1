@@ -41,7 +41,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
-        self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
+        #self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
+        self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
+
         # TODO make this dynamic based on whats enabled
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(14,), dtype=np.float32)
 
@@ -65,7 +67,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         
     def step(self, action):
 
-        self.y = action
+        #self.y = action
+        self.y = self._action_to_control_signal(action)
 
         self.output_history.append(self.y)
         self.obs = self.step_sim(self.y)
