@@ -3,8 +3,8 @@
 
     "update_mode": {
         "unit": "timesteps",
-        "batch_size": 64,
-        "frequency": 64 
+        "batch_size": 32,
+        "frequency": 500 
     },
     "memory": {
         "type": "latest",
@@ -27,7 +27,7 @@
     "baseline_mode": "states",
     "baseline": {
         "type": "mlp",
-        "sizes": [32, 32]
+        "sizes": [64, 64]
     },
     "baseline_optimizer": {
         "type": "multi_step",
@@ -35,7 +35,7 @@
             "type": "adam",
             "learning_rate": 1e-4
         },
-        "num_steps": 5
+        "num_steps":10 
     },
 
     "saver": {
