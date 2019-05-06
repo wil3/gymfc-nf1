@@ -13,7 +13,7 @@ def get_commit_hash():
 def get_training_name():
     now = datetime.datetime.now()
     timestamp = now.strftime('%y%m%d-%H%M%S')
-    return get_commit_hash() + "_" + timestamp
+    return "baselines_" + get_commit_hash() + "_" + timestamp
 
 if __name__ == '__main__':
 
@@ -38,8 +38,9 @@ if __name__ == '__main__':
 
     # Environment parameters
     max_sim_time = 30 # seconds
-    max_command_change = 800 # max deg/s change between commands
-    omega_bounds = [-1200, 1200]
+    #max_command_change = 800 # max deg/s change between commands
+    max_command_change = 0
+    omega_bounds = [-800, 800]
 
     env = GyroErrorGyroDeltaErrorNoReturnToZeroEnv( 
         omega_bounds,
