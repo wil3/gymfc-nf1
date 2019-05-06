@@ -48,8 +48,8 @@ class FlightLog:
         for i in info:
             self.add(step, state, r, action, i)
 
-    def add(self, state, reward, action, target):
-        record = state.tolist() + [reward] + action.tolist() + target.tolist()
+    def add(self, state, reward, action, actual, target):
+        record = state.tolist() + [reward] + action.tolist() + actual.tolist() + target.tolist()
         #record = np.concatenate([[state], [reward], [action], [target]])
 
         self.log.append(record)
@@ -58,7 +58,7 @@ class FlightLog:
         input_header = ""
         for i in range(input_size):
             input_header += "x{},".format(i)
-        header = input_header + "r, y0, y1, y2, y3, desired_r, desired_p, desired_y" 
+        header = input_header + "r, y0, y1, y2, y3, actual_r, actual_p, actual_y, desired_r, desired_p, desired_y" 
 
         data = np.array(self.log)
         filename =  "trial-{}.csv".format(index)
