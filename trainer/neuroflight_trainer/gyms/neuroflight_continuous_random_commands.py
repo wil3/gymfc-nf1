@@ -5,7 +5,7 @@ from gym import spaces
 from gym.utils import seeding
 from gymfc.envs.fc_env import FlightControlEnv
 
-class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
+class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     PWM_TOL = 1 #+- 1 microseconds
     def __init__(self,  
                  omega_bounds = [], 
@@ -23,11 +23,10 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         print ("AC Config=", aircraft_config)
 
         #XXX This must be called here so the the variables get initialized
-        self.seed()
+        #self.seed()
 
         self.max_command_change = max_command_change
         self.command_time_range = command_time_range 
-        self.next_command_time = self.np_random.uniform(*self.command_time_range)
 
         self.omega_bounds = omega_bounds
         self.max_sim_time = max_sim_time
@@ -39,18 +38,25 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         self.target_reached = np.array([False, False, False])
         self.y = np.zeros(4)
 
+        self.next_command_time  = 0
+
+        self.step_rates = []
+        self.step_u = []
+
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
         #self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
         self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
 
         # TODO make this dynamic based on whats enabled
-        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(14,), dtype=np.float32)
+        # self.num_inputs = 3
+        self.num_inputs = 14
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.num_inputs,), dtype=np.float32)
 
         self.command_sent = False
 
         # Initialize to some random velocity
-        self.omega_target =  np.random.randint(-max_command_change, max_command_change, size=3) 
+        self.omega_target = [] #self.sample_target() 
 
         self.measured_error = np.zeros(3)
         self.true_error = np.zeros(3)
@@ -63,9 +69,14 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         """ Action output is going to be the NN output which if 
         from tanh will be [-1:1] and will need to be converted to [0:1]"""
 
-        return np.array([ ((m + 1) * 0.5) for m in action])
+        return np.array([ ((m + 1) * 0.5) for m in np.clip(action, -1, 1)])
         
     def step(self, action):
+        # XXX seed must be called to initialize the RNG which means
+        # this can't be set in the constructor
+        # Set it here if the user didn't call reset first.
+        if len(self.omega_target) == 0:
+            self.omega_target = self.sample_target()
 
         #self.y = action
         self.y = self._action_to_control_signal(action)
@@ -78,18 +89,29 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         done = self.sim_time >= self.max_sim_time
         reward, dbg = self.compute_reward()
 
+        self.step_rates.append(self.imu_angular_velocity_rpy)
+        self.step_u.append(self.y)
 
-        """ We are changing how the target is selected. It is possible is returning to 
-        zero in which the agent has to do nothing can cause them to wait to do nothing.
 
-        If we change this to continually changing the setpoint...although maybe not as
-        realistic will prevent this behavior
-        """
+        # We are changing how the target is selected. It is possible is returning to 
+        # zero in which the agent has to do nothing can cause them to wait to do nothing.
+        # 
+        # If we change this to continually changing the setpoint...although maybe not as
+        # realistic will prevent this behavior
         
-        if self.sim_time >= self.next_command_time: # Issue new command
+        if self.next_command_time  == 0:
+            self.next_command_time = self.np_random.uniform(*self.command_time_range)
+        elif self.sim_time >= self.next_command_time: # Issue new command
+            if len(self.step_rates) > 0:
+                reward += self.oscillation_penalty()
+                reward += self.oscillation_u_penalty()
+
             self.next_command_time = self.sim_time + self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
             self.target_reached = np.array([False, False, False])
+            self.step_rates = []
+            self.step_u = []
+
 
 
         # call after state is called
@@ -100,8 +122,46 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         return state, reward, done, {}
 
     def is_target_reached(self):
-        return ((np.abs(self.imu_angular_velocity_rpy) >= np.abs(self.omega_target) ) &
+        threshold = np.maximum(
+                                            np.abs(self.omega_target) * 0.1,
+                                            np.array([5, 5, 5])
+        ) 
+        return ((np.abs(self.imu_angular_velocity_rpy) >= (np.abs(self.omega_target) - threshold) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
+
+    def oscillation_u_penalty(self):
+        signal = np.array(self.step_u) * 1000.0
+        m1 = signal[:,0]
+        m2 = signal[:,1]
+        m3 = signal[:,2]
+        m4 = signal[:,3]
+
+        N = len(m1) 
+        T = self.stepsize
+        penalty = 0
+        for m in [m1, m2, m3, m4]:
+            f = np.linspace(0, 1 / T, N)[:N // 2]
+            fft = np.fft.fft(m)
+            amp = np.abs(fft)[:N // 2] * 1 / N
+            penalty += np.sum(f * amp)
+        return -penalty
+
+
+    def oscillation_penalty(self):
+        signal = np.array(self.step_rates)
+        r = signal[:,0]
+        p = signal[:,1]
+        y = signal[:,2]
+
+        N = len(r) 
+        T = self.stepsize
+        penalty = 0
+        for ax in [r,p,y]:
+            f = np.linspace(0, 1 / T, N)[:N // 2]
+            fft = np.fft.fft(ax)
+            amp = np.abs(fft)[:N // 2] * 1 / N
+            penalty += np.sum(f * amp)
+        return -penalty
 
     def compute_reward(self):
         dbg = {}
@@ -145,6 +205,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         # If in band get a larger reward for stable output
         # Has to be inband because we dont want a large reward 
         # to overpower the error penalty
+
+        """
         if inband.all() and len(self.output_history)>1:
 
 
@@ -168,6 +230,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
             delta_y_bonus = beta * np.sum((max_diff - y_diff_scaled) * nonzero_mask)
             dbg["delta_y_bonus"] = delta_y_bonus
             r += delta_y_bonus
+        """
 
 
 
@@ -194,9 +257,11 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
 
     def sample_target(self):
         """ Sample a random angular velocity """
-        delta = np.random.randint(0, self.max_command_change, size=3) * np.random.choice([-1, 1], 3)
+        #delta = np.random.randint(0, self.max_command_change, size=3) * np.random.choice([-1, 1], 3)
         # Make sure we dont exceed these thresholds
-        return np.clip(self.omega_target + delta, self.omega_bounds[0], self.omega_bounds[1])
+        # Beta is [0-1] scale to [-1, 1]
+        return np.round((self.np_random.beta(2,2, size=3)-0.5)* 2 * self.omega_bounds[1])
+        #return np.clip(self.omega_target + delta, self.omega_bounds[0], self.omega_bounds[1])
 
 
     def state(self):
@@ -209,6 +274,10 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         # Orientation [-1, 1]
 
         # Motor Velocity [0 , max rpm]
+
+        #XXX Testing Tensorforce on limited state 
+        #return np.clip(state[:3]/self.omega_bounds[1], -1, 1)
+
         return state 
 
     def reset(self, percent_done=0):
@@ -223,6 +292,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv):
         self.target_reached = np.array([False, False, False])
         self.output_history = []
         self.output_history.append(np.zeros(4))
+        self.step_rates = []
+        self.step_u = []
 
         self.obs = super().reset()
         self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
