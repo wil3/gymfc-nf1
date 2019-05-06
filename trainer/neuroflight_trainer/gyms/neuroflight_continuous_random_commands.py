@@ -8,11 +8,13 @@ from gymfc.envs.fc_env import FlightControlEnv
 class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     PWM_TOL = 1 #+- 1 microseconds
     def __init__(self,  
-                 omega_bounds = [], 
+                 omega_bounds = [-800, 800], 
                  max_command_change = 0,
-                 max_sim_time = 1., 
-                 command_time_range=[0.1, 1.5],
-                 aircraft_config=None): 
+                 max_sim_time = 30., 
+                 command_time_range=[0.5, 2.0],
+                 aircraft_config=None,
+                 min_acceleration=5000 # What is the acceleration in deg/s^2?
+                 ): 
         """
         Create a training environment in which the desired angular velcity is continuous.
 
@@ -25,6 +27,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #XXX This must be called here so the the variables get initialized
         #self.seed()
 
+        self.min_acceleration = min_acceleration
+        self.velocity_final_deadline = []
         self.max_command_change = max_command_change
         self.command_time_range = command_time_range 
 
@@ -38,6 +42,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.target_reached = np.array([False, False, False])
         self.y = np.zeros(4)
 
+        self.begin_command_time = 0
         self.next_command_time  = 0
 
         self.step_rates = []
@@ -77,6 +82,11 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         # Set it here if the user didn't call reset first.
         if len(self.omega_target) == 0:
             self.omega_target = self.sample_target()
+        if self.next_command_time == 0:
+            self.next_command_time = self.np_random.uniform(*self.command_time_range)
+            # t = Vf - Vi/a
+            self.velocity_final_deadline =  np.abs(self.omega_target - self.imu_angular_velocity_rpy)/self.min_acceleration
+            self.begin_command_time = self.sim_time
 
         #self.y = action
         self.y = self._action_to_control_signal(action)
@@ -100,7 +110,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         # realistic will prevent this behavior
         
         if self.next_command_time  == 0:
-            self.next_command_time = self.np_random.uniform(*self.command_time_range)
+            pass
+
         elif self.sim_time >= self.next_command_time: # Issue new command
             if len(self.step_rates) > 0:
                 reward += self.oscillation_penalty()
@@ -108,6 +119,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
             self.next_command_time = self.sim_time + self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
+            self.begin_command_time = self.sim_time
+            self.velocity_final_deadline =  np.abs(self.omega_target - self.imu_angular_velocity_rpy)/self.min_acceleration
             self.target_reached = np.array([False, False, False])
             self.step_rates = []
             self.step_u = []
@@ -172,7 +185,13 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         # Min = 1 Max = inf 
         # Error band = 25
-        err = np.sum(np.power(self.true_error, 2))
+        weights = np.ones(3)
+        lapse = self.sim_time - self.begin_command_time
+        assert(lapse >= 0)
+        for i in range(3):
+            if self.velocity_final_deadline[i] >= lapse: 
+                weights[i] = lapse / self.velocity_final_deadline[i]
+        err = np.sum(np.power(self.true_error, 2) * weights)
         #err_scale = np.power(self.omega_bounds[1],2) * 3
         #err = np.clip(err/err_scale, 0, 1)
         r -= epsilon * err
@@ -294,9 +313,12 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.output_history.append(np.zeros(4))
         self.step_rates = []
         self.step_u = []
-
+        self.velocity_final_deadline = 0
         self.obs = super().reset()
         self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
+
+        self.begin_command_time = 0
+        self.next_command_time = 0
 
         return self.state()
 
