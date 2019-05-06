@@ -1,5 +1,6 @@
 from gym.envs.registration import register
 
+"""
 default_kwargs = {
 }
 
@@ -22,5 +23,21 @@ for sigma in range(10):
         id=id,
         entry_point='neuroflight_trainer.neuroflight_arxiv_trainer:GyroErrorGyroDeltaErrorEnv',
         kwargs=episodic_kwargs)
+"""
+
+
+
+
+register(
+    id="gymfc-v2",
+    entry_point='neuroflight_trainer.gyms.neuroflight_continuous_random_commands:GyroErrorGyroDeltaErrorNoReturnToZeroEnv',
+    kwargs={
+        "omega_bounds": [-800, 800], 
+        "max_command_change": 200,
+        "max_sim_time": 30., 
+        "command_time_range": [0.1, 1.5],
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
 
 
