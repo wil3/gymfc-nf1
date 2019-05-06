@@ -159,6 +159,9 @@ class TaskPlotter:
                   rewards,
                   actions
                  )
+            print (self.labels[i])
+            self.performance_metrics(actual_rpy, desired_rpy, actions)
+
             i+=1
 
             #self.slice_flight(actual_rpy, desired_rpy)
@@ -176,6 +179,27 @@ class TaskPlotter:
         plt.show()
 
 
+    def performance_metrics(self, actual_rpy, desired_rpy, actions):
+        error = np.sum(np.abs(actual_rpy - desired_rpy), axis=0)
+        print ("\tTotal Error=", error)
+
+        action_total = np.sum(actions, axis=0)
+        print ("\tTotal output=", action_total)
+
+        command_times = self.slice_flight(actual_rpy, desired_rpy)
+
+        rate_oscillations = 0
+        output_oscillations = 0
+        for i in range(2):#range(len(command_times)):
+            if i < len(command_times) -1:
+                start = command_times[i]
+                end = command_times[i+1] + 1
+                rate_oscillations += self.rate_oscillation(actual_rpy[start:end,:])
+                output_oscillations += self.output_oscillation(actions)
+
+        print ("\tRate Oscillation Total=", rate_oscillations)
+        print ("\tOutput Oscillation Total=", output_oscillations)
+
     def slice_flight(self, actual_rpy, desired_rpy):
         """
         Slice the flight into steps
@@ -188,14 +212,43 @@ class TaskPlotter:
             if (len(command_times) == 0) or (not (current_command == desired_rpy[step]).all()):
                 command_times.append(step)
                 current_command = desired_rpy[step]
-                
+        return command_times 
         # Now that we have each step we can analyze each slice
         #
-        for i in range(2):#range(len(command_times)):
-            if i < len(command_times) -1:
-                start = command_times[i]
-                end = command_times[i+1] + 1
-                self.analyze(actual_rpy[start:end,:], desired_rpy[start:end,:])
+
+    def output_oscillation(self, s):
+        signal = s# * 1000.0
+        m1 = signal[:,0]
+        m2 = signal[:,1]
+        m3 = signal[:,2]
+        m4 = signal[:,3]
+
+        N = len(m1) 
+        T = self.T
+        penalty = 0
+        for m in [m1, m2, m3, m4]:
+            f = np.linspace(0, 1 / T, N)[:N // 2]
+            fft = np.fft.fft(m)
+            amp = np.abs(fft)[:N // 2] * 1 / N
+            penalty += np.sum(f * amp)
+        return penalty
+
+
+    def rate_oscillation(self, s):
+        signal = s 
+        r = signal[:,0]
+        p = signal[:,1]
+        y = signal[:,2]
+
+        N = len(r) 
+        T = self.T
+        penalty = 0
+        for ax in [r,p,y]:
+            f = np.linspace(0, 1 / T, N)[:N // 2]
+            fft = np.fft.fft(ax)
+            amp = np.abs(fft)[:N // 2] * 1 / N
+            penalty += np.sum(f * amp)
+        return penalty
 
     def analyze(self, actual_rpy, desired_rpy):
         N = len(actual_rpy) 

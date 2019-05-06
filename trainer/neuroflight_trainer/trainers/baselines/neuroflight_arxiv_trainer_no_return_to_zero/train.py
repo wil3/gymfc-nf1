@@ -43,9 +43,9 @@ if __name__ == '__main__':
     omega_bounds = [-800, 800]
 
     env = GyroErrorGyroDeltaErrorNoReturnToZeroEnv( 
-        omega_bounds,
-        max_command_change,
-        max_sim_time = max_sim_time, 
+        #omega_bounds,
+        #max_command_change,
+        #max_sim_time = max_sim_time, 
         aircraft_config = aircraft_config)
 
     train(

@@ -34,7 +34,9 @@ from tensorforce import TensorForceError
 from tensorforce.agents import Agent
 from tensorforce.execution import Runner
 
-from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
+#from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
+from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
+from tensorforce.contrib.openai_gym import OpenAIGym
 import csv
 import numpy as np
 
@@ -76,16 +78,21 @@ def main():
         for module in args.import_modules.split(','):
             importlib.import_module(name=module)
 
+    """
     # Environment parameters
     max_sim_time = 30 # seconds
     max_command_change = 800 # max deg/s change between commands
-    omega_bounds = [-1200, 1200]
+    #omega_bounds = [-1200, 1200]
+    omega_bounds = [-300, 300]
 
     environment = GymFCEnv(
         omega_bounds,
         max_command_change,
         max_sim_time = max_sim_time, 
         aircraft_config = args.sdf)
+    """
+
+    environment = OpenAIGym(gym_id="gymfc-v2")
 
     if args.agent is not None:
         with open(args.agent, 'r') as fp:
@@ -112,13 +119,15 @@ def main():
 
     ]
 
+    print ("States = ", environment.states)
+    print ("Actions = ", environment.actions)
     agent = Agent.from_spec(
         spec=agent,
         kwargs=dict(
             states=environment.states,
             actions=environment.actions,
             network=network,
-            states_preprocessing=preprocessing_config,
+            #states_preprocessing=preprocessing_config,
         )
     )
 

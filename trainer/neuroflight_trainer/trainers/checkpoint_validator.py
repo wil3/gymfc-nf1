@@ -13,7 +13,9 @@ import time
 import queue
 from multiprocessing import Process,Queue
 from neuroflight_trainer.trainers.fc_learning_utils import FlightLog
-from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
+#from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
+from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
+from tensorforce.contrib.openai_gym import OpenAIGym
 
 
 class Policy(object):
@@ -50,20 +52,18 @@ class PbPolicy(Policy):
         pass
 
 class TensorforcePolicy(Policy):
-    def __init__(self, sess, x1, x2, x3, y):
+    def __init__(self, sess):
+        graph = tf.get_default_graph()
+        self.x1 = graph.get_tensor_by_name('ppo/state-state:0') 
+        self.x2 = graph.get_tensor_by_name('ppo/deterministic:0')
+        self.x3 = graph.get_tensor_by_name('ppo/independent:0')
+        #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
+        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
         self.sess = sess
-        self.x1 = x1
-        self.x2 = x2
-        self.x3 = x3
-        self.y = y
-
 
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
         y_out = self.sess.run(self.y, feed_dict={self.x1:[state], self.x2:True, self.x3:True })
         return y_out[0]
-
-    def reset(self):
-        pass
 
 class BaselinesPolicy(Policy):
     def __init__(self, sess):
@@ -155,8 +155,9 @@ def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, env
             ac = pi.action(ob, None, None, None)
 
             ob, done, reward = env.execute(ac)
+            #print ("OB=", ob, " RPY=", env.gym.imu_angular_velocity_rpy, " Target=", env.gym.omega_target)
 
-            flight_log.add(ob, reward, ac, env.gym.omega_target)
+            flight_log.add(ob, reward, ac, env.gym.imu_angular_velocity_rpy, env.gym.omega_target)
 
             if done:
                 flight_log.save(ep_number, ob.shape[0])
@@ -198,14 +199,18 @@ def evaluate(num_trials,
 
     """
 
+    """
     max_sim_time = 30 # seconds
     max_command_change = 800 # max deg/s change between commands
-    omega_bounds = [-1200, 1200]
+#    omega_bounds = [-1200, 1200]
+    omega_bounds = [-300, 300]
     env = GymFCEnv (
         omega_bounds,
         max_command_change,
         max_sim_time = max_sim_time, 
         aircraft_config = args.aircraftconfig)
+    """
+    env = OpenAIGym(gym_id="gymfc-v2")
 
     try:
         
@@ -218,28 +223,18 @@ def evaluate(num_trials,
         env.gym.seed(workerseed)
 
         pi = None
-
-        #sess = tf.Session(graph=g)
-
-        if trainer == "tensorforce":
-            x1 = graph.get_tensor_by_name('ppo/state-state:0') 
-            x2 = graph.get_tensor_by_name('ppo/deterministic:0')
-            x3 = graph.get_tensor_by_name('ppo/independent:0')
-            y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
-
-            pi = TensorforcePolicy(sess, x1, x2, x3, y)
-            #y_out = sess.run(y, feed_dict={x1:[ob], x2:True, x3:True })
-            #print ("Out=", y_out)
-        elif trainer == "baselines":
-            with tf.Session() as sess:
-                saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
-                saver.restore(sess, input_checkpoint)
+        with tf.Session() as sess:
+            saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
+            saver.restore(sess, input_checkpoint)
+            if trainer == "tensorforce":
+                pi = TensorforcePolicy(sess)
+            elif trainer == "baselines":
                 pi = BaselinesPolicy(sess)
 
-                execute_flight(env, 
-                     pi, 
-                     num_trials, 
-                     flight_log)
+            execute_flight(env, 
+                 pi, 
+                 num_trials, 
+                 flight_log)
 
     except Exception as e:
         print("exception=", e)

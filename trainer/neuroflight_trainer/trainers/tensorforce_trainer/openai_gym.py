@@ -80,6 +80,7 @@ class GymFCEnv(Environment):
             self.gym.render()
         action = GymFCEnv.unflatten_action(action=action)
         state, reward, terminal, _ = self.gym.step(action)
+        #print ("ac=", action, " state=", state[:3])
         return GymFCEnv.flatten_state(state=state), terminal, reward
 
     @staticmethod

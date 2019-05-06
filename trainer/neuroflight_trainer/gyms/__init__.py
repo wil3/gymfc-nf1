@@ -35,7 +35,7 @@ register(
         "omega_bounds": [-800, 800], 
         "max_command_change": 200,
         "max_sim_time": 30., 
-        "command_time_range": [0.1, 1.5],
+        "command_time_range": [0.5, 2.0],
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )

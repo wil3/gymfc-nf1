@@ -4,7 +4,7 @@
     "update_mode": {
         "unit": "timesteps",
         "batch_size": 32,
-        "frequency": 500 
+        "frequency": 32 
     },
     "memory": {
         "type": "latest",
@@ -17,11 +17,11 @@
         "learning_rate": 1e-4
     },
     "subsampling_fraction": 0.1,
-    "optimization_steps": 10,
+    "optimization_steps": 50,
 
     "discount": 0.99,
     "entropy_regularization": 0.01,
-    "gae_lambda": 0.95,
+    "gae_lambda": null,
     "likelihood_ratio_clipping": 0.2,
 
     "baseline_mode": "states",

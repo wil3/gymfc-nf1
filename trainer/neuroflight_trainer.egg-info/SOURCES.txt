@@ -1,0 +1,15 @@
+neuroflight_trainer/__init__.py
+neuroflight_trainer.egg-info/PKG-INFO
+neuroflight_trainer.egg-info/SOURCES.txt
+neuroflight_trainer.egg-info/dependency_links.txt
+neuroflight_trainer.egg-info/requires.txt
+neuroflight_trainer.egg-info/top_level.txt
+neuroflight_trainer/gyms/__init__.py
+neuroflight_trainer/gyms/neuroflight_arxiv_trainer.py
+neuroflight_trainer/gyms/neuroflight_continuous_random_commands.py
+neuroflight_trainer/trainers/__init__.py
+neuroflight_trainer/trainers/test_step_sim.py
+neuroflight_trainer/trainers/tensorforce_trainer/__init__.py
+neuroflight_trainer/trainers/tensorforce_trainer/gymfc_environment.py
+neuroflight_trainer/trainers/tensorforce_trainer/openai_gym.py
+neuroflight_trainer/trainers/tensorforce_trainer/train_gymfc.py
