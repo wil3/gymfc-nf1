@@ -194,7 +194,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     def compute_reward(self):
         dbg = {}
         epsilon = 1
-        alpha = 1000 
+        alpha = 100  # If this is too high then it will overpower error penalty
         beta = 0.5
         r = 0
 
@@ -208,20 +208,14 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         for i in range(3):
             if self.velocity_final_deadline[i] >= lapse: 
                 weights[i] = lapse / self.velocity_final_deadline[i]
-        #err = np.sum(np.power(self.true_error, 2) * weights)
-        err = np.sum(np.abs(self.true_error) * weights)
+        err = np.sum(np.power(self.true_error, 2) * weights)
+        #err = np.sum(np.abs(self.true_error) * weights)
         #err_scale = np.power(self.omega_bounds[1],2) * 3
         #err = np.clip(err/err_scale, 0, 1)
         r -= epsilon * err
         dbg["err"] = err
 
-        threshold = np.maximum(
-                                            np.abs(self.omega_target) * 0.03,
-                                            np.array([5, 5, 5])
-        ) 
-        dbg["inband_threshold"] = np.array_str(threshold)
 
-        inband = np.abs(self.true_error) < threshold 
         self.target_reached |= self.is_target_reached()
 
 
