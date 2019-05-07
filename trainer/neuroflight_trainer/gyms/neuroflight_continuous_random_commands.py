@@ -117,7 +117,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         elif self.sim_time >= self.next_command_time: # Issue new command
             if len(self.step_rates) > 0:
                 reward += self.oscillation_penalty()
-                reward += self.oscillation_u_penalty()
+                reward += (1000 * self.oscillation_u_penalty())
                 if self.target_reached.all():
                     reward += 1000 * (1 - np.average(self.step_u))
 
@@ -187,7 +187,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
         overshot_amount_rpy = (np.abs(self.imu_angular_velocity_rpy) - np.abs(self.omega_target)) * overshot
-        assert overshot_amount_rpy >= 0
+        assert (overshot_amount_rpy >= 0).all()
         return overshot_amount_rpy
         
     def compute_reward(self):
@@ -201,13 +201,21 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         # Min = 1 Max = inf 
         # Error band = 25
+        """
         weights = np.ones(3)
         lapse = self.sim_time - self.begin_command_time
         assert(lapse >= 0)
         for i in range(3):
             if self.velocity_final_deadline[i] >= lapse: 
                 weights[i] = lapse / self.velocity_final_deadline[i]
-        err = np.sum(np.power(self.true_error, 2) * weights)
+        """
+        delay_error = np.zeros(3)
+        for i in range(3):
+            if self.velocity_final_deadline[i] < lapse: 
+                delay_error[i] = np.power(self.true_error[i], 2)
+
+        err = np.sum(delay_error)
+
         #err = np.sum(np.abs(self.true_error) * weights)
         #err_scale = np.power(self.omega_bounds[1],2) * 3
         #err = np.clip(err/err_scale, 0, 1)
