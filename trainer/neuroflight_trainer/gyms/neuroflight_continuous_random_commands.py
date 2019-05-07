@@ -13,7 +13,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
                  max_sim_time = 30., 
                  command_time_range=[0.5, 2.0],
                  aircraft_config=None,
-                 min_acceleration=5000 # What is the acceleration in deg/s^2?
+                 min_acceleration=1000 # What is the acceleration in deg/s^2?
                  ): 
         """
         Create a training environment in which the desired angular velcity is continuous.
@@ -118,6 +118,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             if len(self.step_rates) > 0:
                 reward += self.oscillation_penalty()
                 reward += self.oscillation_u_penalty()
+                if self.target_reached.all():
+                    reward += 1000 * (1 - np.average(self.step_u))
 
             self.next_command_time = self.sim_time + self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
@@ -181,14 +183,11 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         return -penalty
 
     def overshoot(self):
-        excected_d = np.abs(self.initial_velocity - self.omega_target)
-        actual_d = np.abs(self.initial_velocity - self.imu_angular_velocity_rpy)
-
-        
         overshot = ((np.abs(self.imu_angular_velocity_rpy) > (np.abs(self.omega_target)) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
         overshot_amount_rpy = (np.abs(self.imu_angular_velocity_rpy) - np.abs(self.omega_target)) * overshot
+        assert overshot_amount_rpy >= 0
         return overshot_amount_rpy
         
     def compute_reward(self):
@@ -227,11 +226,12 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #
         # Needs to be a reward to reward the agent to getting to the target
         # and not a penalty
-        if self.target_reached.all():
-            # Bonus for decreasing effort
-            effort = np.sum(self.y)/4.0
-            dbg["effort_bonus"] = effort
-            r +=  alpha * (1 - effort)
+        #
+        #if self.target_reached.all():
+        #    # Bonus for decreasing effort
+        #    effort = np.average(self.y)
+        #    dbg["effort_bonus"] = effort
+        #    r +=  alpha * (1 - effort)
 
         # If in band get a larger reward for stable output
         # Has to be inband because we dont want a large reward 
