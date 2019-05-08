@@ -217,7 +217,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         overshoot = self.overshoot()
         for i in range(3):
             if overshoot[i]:
-                delay_error[i] = np.power(self.true_error[i], 3)
+                delay_error[i] = np.absolute(np.power(self.true_error[i], 3))
             elif self.velocity_final_deadline[i] < lapse: 
                 delay_error[i] = np.power(self.true_error[i], 2)
 
