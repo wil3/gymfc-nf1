@@ -232,6 +232,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         self.target_reached |= self.is_target_reached()
 
+        r -= (100 * np.average(self.y))
 
         # Change 3
         # we can make the conditoin for effort

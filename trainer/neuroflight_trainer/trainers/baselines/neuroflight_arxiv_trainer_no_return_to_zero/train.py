@@ -32,10 +32,10 @@ if __name__ == '__main__':
     ckpt_freq = 100000
     schedule = "linear"
     step_size = 1e-4
-    #horizon = 500
-    horizon = 2000
-    #batchsize = 32
-    batchsize = 64 
+    horizon = 500
+    #horizon = 2000
+    batchsize = 32
+    #batchsize = 64 
     epochs = 10
 
     # Environment parameters
