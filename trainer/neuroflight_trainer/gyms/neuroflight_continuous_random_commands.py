@@ -27,7 +27,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #XXX This must be called here so the the variables get initialized
         #self.seed()
 
-        self.iterations = 0
+        self.iteration = 0
         self.oscillation_reward_frequency = 100
 
         self.min_acceleration = min_acceleration
@@ -114,9 +114,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         # If we change this to continually changing the setpoint...although maybe not as
         # realistic will prevent this behavior
         #
-        if self.iterations % self.oscillation_reward_frequency == 0:
+        if  self.iteration != 0 and (self.iteration % self.oscillation_reward_frequency) == 0:
             reward += (1000 * self.oscillation_penalty())
-            reward += (1000 * self.oscillation_u_penalty())
+            #reward += (1000 * self.oscillation_u_penalty())
             self.step_rates = []
             self.step_u = []
 
@@ -141,7 +141,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.last_measured_error = self.measured_error
         self.last_true_error = self.true_error
 
-        self.iterations += 1
+        self.iteration += 1
 
         return state, reward, done, {}
 
@@ -357,7 +357,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.begin_command_time = 0
         self.next_command_time = 0
 
-        self.iterations = 0
+        self.iteration = 0
         return self.state()
 
     def seed(self, seed=None):
