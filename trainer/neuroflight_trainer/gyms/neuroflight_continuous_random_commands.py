@@ -7,6 +7,9 @@ from gymfc.envs.fc_env import FlightControlEnv
 
 class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     PWM_TOL = 1 #+- 1 microseconds
+    GOAL_TARGET = 0
+    GOAL_RATE_OSCILLATION = 1
+
     def __init__(self,  
                  omega_bounds = [-800, 800], 
                  max_command_change = 0,
@@ -27,6 +30,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #XXX This must be called here so the the variables get initialized
         #self.seed()
 
+        self.GOAL = self.GOAL_TARGET
         self.command_counter = 0
         self.target_reached_goal = 12
         self.target_reached_counter = 0
@@ -109,13 +113,13 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         done = self.sim_time >= self.max_sim_time
 
-        #reward = self.compute_reward()
-        reward = -np.sum(np.power(self.true_error, 2))
-        self.target_reached |= self.is_target_reached()
 
 
         self.step_rates.append(self.imu_angular_velocity_rpy)
         self.step_u.append(self.y)
+
+        reward = self.compute_reward()
+        self.target_reached |= self.is_target_reached()
 
 
         # We are changing how the target is selected. It is possible is returning to 
@@ -151,12 +155,6 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             self.begin_command_time = self.sim_time
             self.velocity_final_deadline =  np.abs(self.omega_target - self.imu_angular_velocity_rpy)/self.min_acceleration
 
-            # Must get the number consecutively
-            self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
-            if self.target_reached_counter >= self.target_reached_goal:
-                print ("=====================================================")
-                print (" Reached target goal after {} commands".format(self.command_counter))
-                print ("=====================================================")
             self.target_reached = np.array([False, False, False])
 
             self.initial_velocity = self.imu_angular_velocity_rpy
@@ -234,6 +232,28 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #return overshot_amount_rpy
         
     def compute_reward(self):
+        reward = 0
+
+        if self.GOAL == self.GOAL_TARGET:
+            reward -= np.sum(np.power(self.true_error, 2))
+
+            # Must get the number consecutively
+            self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
+            if self.target_reached_counter >= self.target_reached_goal:
+                print ("=====================================================")
+                print (" Reached target goal after {} commands".format(self.command_counter))
+                print ("=====================================================")
+
+                self.GOAL = self.GOAL_RATE_OSCILLATION
+
+        elif self.GOAL == self.GOAL_RATE_OSCILLATION:
+            if self.sim_time >= self.next_command_time: # Issue new command
+                if len(self.step_rates) > 0:
+                    reward += (1 * self.oscillation_penalty())
+                    reward -= np.sum(np.power(self.true_error, 2))
+        return reward 
+
+    def compute_reward2(self):
         epsilon = 1
         alpha = 100  # If this is too high then it will overpower error penalty
         beta = 0.5
