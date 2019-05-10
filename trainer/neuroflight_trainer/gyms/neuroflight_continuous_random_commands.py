@@ -27,6 +27,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #XXX This must be called here so the the variables get initialized
         #self.seed()
 
+        self.dbg = {}
         self.iteration = 0
         self.oscillation_reward_frequency = 100
 
@@ -102,7 +103,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
 
         done = self.sim_time >= self.max_sim_time
-        reward, dbg = self.compute_reward()
+
+        #reward = self.compute_reward()
+        rewards = 0
 
         self.step_rates.append(self.imu_angular_velocity_rpy)
         self.step_u.append(self.y)
@@ -114,17 +117,28 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         # If we change this to continually changing the setpoint...although maybe not as
         # realistic will prevent this behavior
         #
-        if  self.iteration != 0 and (self.iteration % self.oscillation_reward_frequency) == 0:
-            reward += (1000 * self.oscillation_penalty())
+        #if  self.iteration != 0 and (self.iteration % self.oscillation_reward_frequency) == 0:
+        #    reward += (1000 * self.oscillation_penalty())
             #reward += (1000 * self.oscillation_u_penalty())
-            self.step_rates = []
-            self.step_u = []
+        #    self.step_rates = []
+        #    self.step_u = []
 
         
         if self.sim_time >= self.next_command_time: # Issue new command
-            #if len(self.step_rates) > 0:
+            if len(self.step_rates) > 0:
+                rate_penalty = (1000 * self.oscillation_penalty())
+                self.dbg["rate_oscillation_penalty"] = rate_penalty
+                reward += rate_penalty
+                output_penalty = (1000 * self.oscillation_u_penalty())
+                #self.dbg["output_oscillation_penalty"] = output_penalty 
+                #reward += output_penalty 
+            
+                self.step_rates = []
+                self.step_u = []
                 #if self.target_reached.all():
                 #    reward += 1000 * (1 - np.average(self.step_u))
+            reward -= np.sum(np.power(self.true_error, 2))
+
 
             self.next_command_time = self.sim_time + self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
@@ -160,6 +174,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         m3 = signal[:,2]
         m4 = signal[:,3]
 
+
+        f_cutoff = 50
+
         N = len(m1) 
         T = self.stepsize
         penalty = 0
@@ -170,7 +187,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             prod = f * amp
             i = np.argmax(prod)
             #print (" Motor f=", f[i], " A=", amp[i])
-            penalty += np.sum(prod)
+            penalty += np.sum(prod[f_cutoff:])
         return -penalty
 
 
@@ -203,7 +220,6 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #return overshot_amount_rpy
         
     def compute_reward(self):
-        dbg = {}
         epsilon = 1
         alpha = 100  # If this is too high then it will overpower error penalty
         beta = 0.5
@@ -234,13 +250,17 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #err = np.sum(np.abs(self.true_error) * weights)
         #err_scale = np.power(self.omega_bounds[1],2) * 3
         #err = np.clip(err/err_scale, 0, 1)
-        r -= epsilon * err
-        dbg["err"] = err
+        rate_penalty = epsilon * err
+        r -= rate_penalty 
+
+        self.dbg["rate_penalty"] = rate_penalty
 
 
         self.target_reached |= self.is_target_reached()
 
-        r -= (100 * np.amax(self.y))
+        output_penalty = (100 * np.amax(self.y))
+        r -= output_penalty
+        self.dbg["output_penalty"] = output_penalty
 
         # Change 3
         # we can make the conditoin for effort
@@ -290,12 +310,14 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
 
         # Non-zero command, at least 2 motors should be on
+        """
         if (self.omega_target != np.zeros(3)).any():
             num_motors_at_zero = np.sum(self.y == np.zeros(4))
             if (num_motors_at_zero > 2):
                 zero_penalty= 10000 * (num_motors_at_zero-2)
                 dbg["y_zero_penalty"] = zero_penalty 
                 r -= zero_penalty
+        """
         # This should never happen, it would only mean sp=0 and full throttle
         # Dont oversaturate ever
         
@@ -308,7 +330,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #    r -= 10 * np.sum(self.pwm_output)
 
 
-        return r, dbg
+        return r
 
     def sample_target(self):
         """ Sample a random angular velocity """
@@ -336,6 +358,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         return state 
 
     def reset(self, percent_done=0):
+        self.dbg = {}
         self.measured_error = np.zeros(3)
         self.last_measured_error = np.zeros(3)
         self.true_error = np.zeros(3)
