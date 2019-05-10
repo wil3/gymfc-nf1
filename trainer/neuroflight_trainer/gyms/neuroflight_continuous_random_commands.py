@@ -126,7 +126,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         
         if self.sim_time >= self.next_command_time: # Issue new command
             if len(self.step_rates) > 0:
-                rate_penalty = (1000 * self.oscillation_penalty())
+                rate_penalty = (1 * self.oscillation_penalty())
                 self.dbg["rate_oscillation_penalty"] = rate_penalty
                 reward += rate_penalty
                 output_penalty = (1000 * self.oscillation_u_penalty())
