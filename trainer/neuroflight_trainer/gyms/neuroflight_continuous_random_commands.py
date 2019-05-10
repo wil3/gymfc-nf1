@@ -111,6 +111,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         #reward = self.compute_reward()
         reward = -np.sum(np.power(self.true_error, 2))
+        self.target_reached |= self.is_target_reached()
 
 
         self.step_rates.append(self.imu_angular_velocity_rpy)
