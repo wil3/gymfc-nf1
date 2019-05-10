@@ -241,12 +241,14 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             # Must get the number consecutively
                 self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
 
+                reward += (1 * self.oscillation_penalty())
+
             if self.target_reached_counter >= self.target_reached_goal:
                 print ("=====================================================")
                 print (" Reached target goal after {} commands".format(self.command_counter))
                 print ("=====================================================")
 
-                self.GOAL = self.GOAL_RATE_OSCILLATION
+                #self.GOAL = self.GOAL_RATE_OSCILLATION
 
         elif self.GOAL == self.GOAL_RATE_OSCILLATION:
             if self.sim_time >= self.next_command_time: # Issue new command
@@ -254,6 +256,16 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
                     reward += (1 * self.oscillation_penalty())
                     reward -= np.sum(np.power(self.true_error, 2))
         return reward 
+
+    def damping_ratio(self):
+        pass
+    def half_quadratic_gain(self, fl, fu, fp):
+
+        a = 4 * np.power((fu - fl)/fp, 2)
+        b = np.power((fu - fl)/fp, 4)
+        c = 0.5 - np.sqrt(np.power(4 + a - b, -1))
+
+        return np.sqrt(c)
 
     def compute_reward2(self):
         epsilon = 1
