@@ -27,6 +27,11 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #XXX This must be called here so the the variables get initialized
         #self.seed()
 
+        self.command_counter = 0
+        self.target_reached_goal = 12
+        self.target_reached_counter = 0
+
+
         self.dbg = {}
         self.iteration = 0
         self.oscillation_reward_frequency = 100
@@ -105,7 +110,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         done = self.sim_time >= self.max_sim_time
 
         #reward = self.compute_reward()
-        reward = 0
+        reward = -np.sum(np.power(self.true_error, 2))
+
 
         self.step_rates.append(self.imu_angular_velocity_rpy)
         self.step_u.append(self.y)
@@ -128,7 +134,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             if len(self.step_rates) > 0:
                 rate_penalty = (1 * self.oscillation_penalty())
                 self.dbg["rate_oscillation_penalty"] = rate_penalty
-                reward += rate_penalty
+                #reward += rate_penalty
                 output_penalty = (1000 * self.oscillation_u_penalty())
                 #self.dbg["output_oscillation_penalty"] = output_penalty 
                 #reward += output_penalty 
@@ -137,16 +143,23 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
                 self.step_u = []
                 #if self.target_reached.all():
                 #    reward += 1000 * (1 - np.average(self.step_u))
-            reward -= np.sum(np.power(self.true_error, 2))
 
 
             self.next_command_time = self.sim_time + self.np_random.uniform(*self.command_time_range)
             self.omega_target = self.sample_target() 
             self.begin_command_time = self.sim_time
             self.velocity_final_deadline =  np.abs(self.omega_target - self.imu_angular_velocity_rpy)/self.min_acceleration
+
+            # Must get the number consecutively
+            self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
+            if self.target_reached_counter >= self.target_reached_goal:
+                print ("=====================================================")
+                print (" Reached target goal after {} commands".format(self.command_counter))
+                print ("=====================================================")
             self.target_reached = np.array([False, False, False])
 
             self.initial_velocity = self.imu_angular_velocity_rpy
+            self.command_counter += 1
 
 
 
