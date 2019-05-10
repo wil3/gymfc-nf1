@@ -118,9 +118,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.step_rates.append(self.imu_angular_velocity_rpy)
         self.step_u.append(self.y)
 
-        reward = self.compute_reward()
         self.target_reached |= self.is_target_reached()
 
+        reward = self.compute_reward()
 
         # We are changing how the target is selected. It is possible is returning to 
         # zero in which the agent has to do nothing can cause them to wait to do nothing.
@@ -237,8 +237,10 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         if self.GOAL == self.GOAL_TARGET:
             reward -= np.sum(np.power(self.true_error, 2))
 
+            if self.sim_time >= self.next_command_time: # Issue new command
             # Must get the number consecutively
-            self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
+                self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
+
             if self.target_reached_counter >= self.target_reached_goal:
                 print ("=====================================================")
                 print (" Reached target goal after {} commands".format(self.command_counter))
