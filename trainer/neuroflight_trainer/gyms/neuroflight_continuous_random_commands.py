@@ -105,7 +105,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         done = self.sim_time >= self.max_sim_time
 
         #reward = self.compute_reward()
-        rewards = 0
+        reward = 0
 
         self.step_rates.append(self.imu_angular_velocity_rpy)
         self.step_u.append(self.y)
