@@ -204,6 +204,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
 
     def oscillation_penalty(self):
+        """
+        Minimize any f > 1
+        """
         signal = np.array(self.step_rates)
         r = signal[:,0]
         p = signal[:,1]
@@ -216,10 +219,16 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             f = np.linspace(0, 1 / T, N)[:N // 2]
             fft = np.fft.fft(ax)
             amp = np.abs(fft)[:N // 2] * 1 / N
+
+            index = 0
+            for i in range(len(f)):
+                if f[i] > 1:
+                    index = i
+                    break
             prod = f * amp
-            i = np.argmax(prod)
-            #print ("Rate f=", f[i], " A=", amp[i] )
-            penalty += np.sum(prod)
+
+
+            penalty += np.sum(prod[index:])
         return -penalty
 
     def overshoot(self):
@@ -244,9 +253,10 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
                 reward += (1 * self.oscillation_penalty())
 
             if self.target_reached_counter >= self.target_reached_goal:
-                print ("=====================================================")
-                print (" Reached target goal after {} commands".format(self.command_counter))
-                print ("=====================================================")
+                #print ("=====================================================")
+                #print (" Reached target goal after {} commands".format(self.command_counter))
+                #print ("=====================================================")
+                pass
 
                 #self.GOAL = self.GOAL_RATE_OSCILLATION
 
