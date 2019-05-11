@@ -243,6 +243,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     def compute_reward(self):
         reward = 0
 
+        reward -= (1000 * np.amax(self.y))
+
         if self.GOAL == self.GOAL_TARGET:
             reward -= np.sum(np.power(self.true_error, 2))
 
