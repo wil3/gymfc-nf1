@@ -63,6 +63,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
+        self.action = np.array([-1, -1, -1, -1])
         #self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
         self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
 
@@ -91,6 +92,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         return np.array([ ((m + 1) * 0.5) for m in np.clip(action, -1, 1)])
         
     def step(self, action):
+        self.action = action 
         # XXX seed must be called to initialize the RNG which means
         # this can't be set in the constructor
         # Set it here if the user didn't call reset first.
@@ -187,7 +189,6 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         m4 = signal[:,3]
 
 
-        f_cutoff = 50
 
         N = len(m1) 
         T = self.stepsize
@@ -199,7 +200,13 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             prod = f * amp
             i = np.argmax(prod)
             #print (" Motor f=", f[i], " A=", amp[i])
-            penalty += np.sum(prod[f_cutoff:])
+            f_cutoff = 10
+            index = 0
+            for i in range(len(f)):
+                if f[i] > f_cutoff:
+                    index = i
+                    break
+            penalty += np.sum(prod[index:])
         return -penalty
 
 
@@ -243,7 +250,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     def compute_reward(self):
         reward = 0
 
-        reward -= (1000 * np.amax(self.y))
+        #reward -= (10000 * np.amax(self.y))
+        reward -= (1e6 * np.sum(self.action > np.ones(4)))
+        reward -= (1e6 * np.sum(self.action < -np.ones(4)))
 
         if self.GOAL == self.GOAL_TARGET:
             reward -= np.sum(np.power(self.true_error, 2))
@@ -253,6 +262,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
                 self.target_reached_counter = (self.target_reached_counter * self.target_reached.all()) + self.target_reached.all()
 
                 reward += (1 * self.oscillation_penalty())
+                reward += (1 * self.oscillation_u_penalty())
 
             if self.target_reached_counter >= self.target_reached_goal:
                 #print ("=====================================================")
