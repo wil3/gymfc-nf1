@@ -30,13 +30,13 @@ import os
 import time
 import sys
 
-from tensorforce import TensorForceError
 from tensorforce.agents import Agent
 from tensorforce.execution import Runner
 
 #from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
 from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
-from tensorforce.contrib.openai_gym import OpenAIGym
+from tensorforce.environments import OpenAIGym
+#from tensorforce.contrib.openai_gym import OpenAIGym
 import csv
 import numpy as np
 
@@ -45,7 +45,6 @@ def main():
     parser = argparse.ArgumentParser()
 
     #parser.add_argument('gym_id', help="Id of the Gym environment")
-    parser.add_argument('sdf', help="Model SDF file location")
     parser.add_argument('-i', '--import-modules', help="Import module(s) required for environment")
     parser.add_argument('-a', '--agent', help="Agent configuration file")
     parser.add_argument('-n', '--network', default=None, help="Network specification file")
@@ -92,7 +91,11 @@ def main():
         aircraft_config = args.sdf)
     """
 
-    environment = OpenAIGym(gym_id="gymfc-v2")
+    gym_id = "gymfc-v1"
+    print ("====================================")
+    print ("Running ", gym_id)
+    print ("====================================")
+    environment = OpenAIGym(gym_id=gym_id)
 
     if args.agent is not None:
         with open(args.agent, 'r') as fp:
@@ -103,7 +106,7 @@ def main():
         if args.tensorboard_directory:
             agent["summarizer"]["directory"] = args.tensorboard_directory
     else:
-        raise TensorForceError("No agent configuration provided.")
+        raise Exception("No agent configuration provided.")
 
     if args.network is not None:
         with open(args.network, 'r') as fp:
@@ -127,7 +130,7 @@ def main():
             states=environment.states,
             actions=environment.actions,
             network=network,
-            #states_preprocessing=preprocessing_config,
+            states_preprocessing=preprocessing_config,
         )
     )
 
