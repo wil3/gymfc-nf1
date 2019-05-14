@@ -3,8 +3,8 @@
 
     "update_mode": {
         "unit": "timesteps",
-        "batch_size": 64,
-        "frequency": 64 
+        "batch_size": 32,
+        "frequency": 32 
     },
     "memory": {
         "type": "latest",
@@ -14,7 +14,7 @@
 
     "step_optimizer": {
         "type": "adam",
-        "learning_rate": 1e-3
+        "learning_rate": 1e-4
     },
     "subsampling_fraction": 0.1,
     "optimization_steps": 50,
@@ -33,9 +33,9 @@
         "type": "multi_step",
         "optimizer": {
             "type": "adam",
-            "learning_rate": 1e-3
+            "learning_rate": 1e-4
         },
-        "num_steps":10 
+        "num_steps":50 
     },
 
     "saver": {
