@@ -3,7 +3,7 @@
 
     "update_mode": {
         "unit": "timesteps",
-        "batch_size": 64,
+        "batch_size": 128,
         "frequency": 64 
     },
     "memory": {
