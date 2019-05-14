@@ -3,8 +3,8 @@
 
     "update_mode": {
         "unit": "timesteps",
-        "batch_size": 128,
-        "frequency": 128 
+        "batch_size": 256,
+        "frequency": 256 
     },
     "memory": {
         "type": "latest",
