@@ -3,13 +3,13 @@
 
     "update_mode": {
         "unit": "timesteps",
-        "batch_size": 2048,
-        "frequency": 128 
+        "batch_size": 4096,
+        "frequency": 64 
     },
     "memory": {
         "type": "latest",
         "include_next_states": false,
-        "capacity": 20480 
+        "capacity": 40960 
     },
 
     "step_optimizer": {
