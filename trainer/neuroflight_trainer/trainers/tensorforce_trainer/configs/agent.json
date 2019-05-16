@@ -4,7 +4,7 @@
     "update_mode": {
         "unit": "timesteps",
         "batch_size": 2048,
-        "frequency": 16 
+        "frequency": 128 
     },
     "memory": {
         "type": "latest",
