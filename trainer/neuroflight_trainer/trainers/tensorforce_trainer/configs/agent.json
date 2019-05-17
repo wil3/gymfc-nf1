@@ -21,7 +21,7 @@
 
     "discount": 0.99,
     "entropy_regularization": 0.01,
-    "gae_lambda": 0.95,
+    "gae_lambda": null,
     "likelihood_ratio_clipping": 0.2,
 
     "baseline_mode": "states",
