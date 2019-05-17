@@ -4,6 +4,7 @@ import gym
 from gym import spaces
 from gym.utils import seeding
 from gymfc.envs.fc_env import FlightControlEnv
+import time
 
 class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
     PWM_TOL = 1 #+- 1 microseconds
@@ -16,7 +17,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
                  max_sim_time = 30., 
                  command_time_range=[0.5, 2.0],
                  aircraft_config=None,
-                 min_acceleration=1000 # What is the acceleration in deg/s^2?
+                 min_acceleration=1000, # What is the acceleration in deg/s^2?
+                 action_bounds = [0, 1]
                  ): 
         """
         Create a training environment in which the desired angular velcity is continuous.
@@ -30,6 +32,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         #XXX This must be called here so the the variables get initialized
         #self.seed()
 
+        self.action_bounds = action_bounds
+        self.np_random = None
         self.GOAL = self.GOAL_TARGET
         self.command_counter = 0
         self.target_reached_goal = 12
@@ -63,9 +67,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
-        self.action = np.array([-1, -1, -1, -1])
         #self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
-        self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
+        self.action_space = spaces.Box([self.action_bounds[0]]*4, [self.action_bounds[1]]*4, dtype=np.float32)
+        self.action = self.action_space.low 
 
         # TODO make this dynamic based on whats enabled
         # self.num_inputs = 3
@@ -85,17 +89,27 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         self.initial_velocity = np.zeros(3)
 
 
-    def _action_to_control_signal(self, action):
+    def action_to_control_signal(self, action, action_low, action_high):
         """ Action output is going to be the NN output which if 
         from tanh will be [-1:1] and will need to be converted to [0:1]"""
 
-        return np.array([ ((m + 1) * 0.5) for m in np.clip(action, -1, 1)])
+        y_low = 0
+        y_high = 1
+
+        ac = np.clip(action, action_low, action_high)
+        return ((y_high - y_low) * (ac - action_low) / (action_high - action_low)) + y_low
         
     def step(self, action):
         self.action = action 
         # XXX seed must be called to initialize the RNG which means
         # this can't be set in the constructor
         # Set it here if the user didn't call reset first.
+        #
+
+        if not self.np_random:
+            seed = int(time.time()* 1e6) 
+            self.seed(seed)
+
         if len(self.omega_target) == 0:
             self.omega_target = self.sample_target()
 
@@ -106,7 +120,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             self.begin_command_time = self.sim_time
 
         #self.y = action
-        self.y = self._action_to_control_signal(action)
+        self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
 
         self.output_history.append(self.y)
         self.obs = self.step_sim(self.y)
@@ -200,6 +214,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             prod = f * amp
             i = np.argmax(prod)
             #print (" Motor f=", f[i], " A=", amp[i])
+
+            #Penalize for any freq greater than cuttoff
             f_cutoff = 10
             index = 0
             for i in range(len(f)):
@@ -228,6 +244,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
             amp = np.abs(fft)[:N // 2] * 1 / N
 
             index = 0
+            # Penalize all frequencies greater than 1
             for i in range(len(f)):
                 if f[i] > 1:
                     index = i
@@ -251,8 +268,8 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         reward = 0
 
         #reward -= (10000 * np.amax(self.y))
-        reward -= (1e6 * np.sum(self.action > np.ones(4)))
-        reward -= (1e6 * np.sum(self.action < -np.ones(4)))
+        #reward -= (1e6 * np.sum(self.action > np.ones(4)))
+        #reward -= (1e6 * np.sum(self.action < -np.ones(4)))
 
         if self.GOAL == self.GOAL_TARGET:
             reward -= np.sum(np.power(self.true_error, 2))
@@ -404,6 +421,9 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
 
     def sample_target(self):
         """ Sample a random angular velocity """
+        if not self.np_random:
+            seed = int(time.time()* 1e6) 
+            self.seed(seed)
         #delta = np.random.randint(0, self.max_command_change, size=3) * np.random.choice([-1, 1], 3)
         # Make sure we dont exceed these thresholds
         # Beta is [0-1] scale to [-1, 1]
