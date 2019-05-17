@@ -12,9 +12,8 @@ mkdir $RESULT_HOME
 CHECKPOINTS="$RESULT_HOME/checkpoints"
 TENSORBOARD="$RESULT_HOME/tensorboard"
 CONFIG_HOME=/data/wil/projects/gymfc/training/software/gymfc-nf1/trainer/neuroflight_trainer/trainers/tensorforce_trainer/configs
-SDF="/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
 AGENT="$CONFIG_HOME/agent.json"
 NETWORK="$CONFIG_HOME/network.json"
 TIMESTEPS=10000000
 
-python3 train_gymfc.py $SDF -a $AGENT -n $NETWORK --timesteps=$TIMESTEPS --checkpoint-directory=$CHECKPOINTS --tensorboard-directory=$TENSORBOARD
+python3 train_gymfc.py -a $AGENT -n $NETWORK --timesteps=$TIMESTEPS --checkpoint-directory=$CHECKPOINTS --tensorboard-directory=$TENSORBOARD

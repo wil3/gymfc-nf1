@@ -2,11 +2,11 @@
     {
         "type": "dense",
         "size": 32,
-      "activation": "tanh"
+      "activation": "relu"
     },
     {
         "type": "dense",
         "size": 32,
-      "activation": "tanh"
+      "activation": "relu"
     }
 ]

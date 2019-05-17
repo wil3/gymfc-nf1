@@ -35,8 +35,8 @@ from tensorforce.execution import Runner
 
 #from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
 from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
-from tensorforce.environments import OpenAIGym
-#from tensorforce.contrib.openai_gym import OpenAIGym
+#from tensorforce.environments import OpenAIGym
+from tensorforce.contrib.openai_gym import OpenAIGym
 import csv
 import numpy as np
 
@@ -91,7 +91,7 @@ def main():
         aircraft_config = args.sdf)
     """
 
-    gym_id = "gymfc-v1"
+    gym_id = "gymfc_beta-v2"
     print ("====================================")
     print ("Running ", gym_id)
     print ("====================================")
@@ -124,6 +124,11 @@ def main():
 
     print ("States = ", environment.states)
     print ("Actions = ", environment.actions)
+
+    # Update the network every 'frequency' timesteps
+    # using a batch of size 64 timesteps
+    #
+    #  if frequency condition is hit - pulls a batch from the memory and does one optimization step.    
     agent = Agent.from_spec(
         spec=agent,
         kwargs=dict(
