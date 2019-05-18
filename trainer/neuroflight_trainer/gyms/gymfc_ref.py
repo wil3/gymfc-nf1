@@ -226,7 +226,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
             #print (" Motor f=", f[i], " A=", amp[i])
 
             #Penalize for any freq greater than cuttoff
-            f_cutoff = 10
+            f_cutoff = 4
             index = 0
             for i in range(len(f)):
                 if f[i] > f_cutoff:
@@ -277,16 +277,19 @@ class ReferenceModel(FlightControlEnv, gym.Env):
     def compute_reward(self):
         reward = 0
 
-        ref_target = self.round(self.ref[self.command_iteration])
+        ref_target = np.round(self.ref[self.command_iteration])
         ref_error = ref_target - self.imu_angular_velocity_rpy
 
         #print ("Iter={}  Command Iter={} REF TARGET={} {} {} ACTUAL={} {} {}".format(self.iteration, self.command_iteration, *ref_target, self.omega_target[0], self.omega_target[1], self.omega_target[2]))
-        reward -= np.sum(np.power(ref_error, 2))
 
-        error_band = np.maximum(np.abs(ref_target) * 0.05, np.array([3]*3)) 
+        #reward -= np.sum(np.power(ref_error, 2))
+        reward -= np.sum(np.abs(ref_error))
 
-        if (np.abs(ref_error) <= error_band).all():
-            reward  += 1000*(1 - np.average(self.y))
+        error_band = np.maximum(np.abs(ref_target) * 0.1, np.array([5]*3)) 
+
+        #if (np.abs(ref_error) <= error_band).all():
+        #    reward  += 1000*(1 - np.average(self.y)) 
+        reward += 1000 * (1 - np.average(self.y)) * (1 - np.amin(np.abs(ref_error) / error_band, 1))
 
 
         if self.iteration >= self.next_command_step - 1: # Issue new command
@@ -323,7 +326,10 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
 
     def state(self):
-        """ Get the current state """
+        """ Get the current state 
+        
+        ob = [angular velocity, accel, orientation, rpm]
+        """
         state = self.obs.copy()
         # 0..2 angular velocity
         state[:3] -= self.omega_target
@@ -332,11 +338,12 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         # Orientation [-1, 1]
 
         # Motor Velocity [0 , max rpm]
+        return np.concatenate([state[:3], state[6:]]) 
 
         #XXX Testing Tensorforce on limited state 
         #return np.clip(state[:3]/self.omega_bounds[1], -1, 1)
 
-        return state 
+        #return state 
 
     def reset(self, percent_done=0):
         self.dbg = {}
