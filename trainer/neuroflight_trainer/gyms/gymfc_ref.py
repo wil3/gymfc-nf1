@@ -140,6 +140,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         if self.next_command_step == 0:
             self.command_iteration = 0
             self.next_command_step = self.np_random.randint(*self.command_step_range)
+            #print ("Setting next command at ", self.next_command_step, " Range, ", self.command_step_range)
             self.gen_ref()
 
 
@@ -167,36 +168,12 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         reward = self.compute_reward()
 
-        # We are changing how the target is selected. It is possible is returning to 
-        # zero in which the agent has to do nothing can cause them to wait to do nothing.
-        # 
-        # If we change this to continually changing the setpoint...although maybe not as
-        # realistic will prevent this behavior
-        #
-        #if  self.iteration != 0 and (self.iteration % self.oscillation_reward_frequency) == 0:
-        #    reward += (1000 * self.oscillation_penalty())
-            #reward += (1000 * self.oscillation_u_penalty())
-        #    self.step_rates = []
-        #    self.step_u = []
-
         
         if self.iteration >= self.next_command_step-1: # Issue new command
-            if len(self.step_rates) > 0:
-                rate_penalty = (1 * self.oscillation_penalty())
-                self.dbg["rate_oscillation_penalty"] = rate_penalty
-                #reward += rate_penalty
-                output_penalty = (1000 * self.oscillation_u_penalty())
-                #self.dbg["output_oscillation_penalty"] = output_penalty 
-                #reward += output_penalty 
-            
-                self.step_rates = []
-                self.step_u = []
-                #if self.target_reached.all():
-                #    reward += 1000 * (1 - np.average(self.step_u))
-
 
             self.command_iteration = 0
             self.next_command_step = self.iteration + self.np_random.randint(*self.command_step_range)
+            #print ("Setting next command at ", self.next_command_step)
             self.last_omega_target = self.omega_target
             self.omega_target = self.sample_target() 
             self.gen_ref()
@@ -300,21 +277,26 @@ class ReferenceModel(FlightControlEnv, gym.Env):
     def compute_reward(self):
         reward = 0
 
-        ref_target = self.ref[self.command_iteration]
+        ref_target = self.round(self.ref[self.command_iteration])
         ref_error = ref_target - self.imu_angular_velocity_rpy
 
+        #print ("Iter={}  Command Iter={} REF TARGET={} {} {} ACTUAL={} {} {}".format(self.iteration, self.command_iteration, *ref_target, self.omega_target[0], self.omega_target[1], self.omega_target[2]))
         reward -= np.sum(np.power(ref_error, 2))
 
-        error_band = np.maximum(np.abs(ref_target) * 0.1, np.array([5, 5, 5])) 
+        error_band = np.maximum(np.abs(ref_target) * 0.05, np.array([3]*3)) 
 
-        if (ref_error <= error_band).all():
-            reward  += 1000*(1 - np.amax(self.y))
+        if (np.abs(ref_error) <= error_band).all():
+            reward  += 1000*(1 - np.average(self.y))
 
 
-        if self.iteration >= self.next_command_step: # Issue new command
-
+        if self.iteration >= self.next_command_step - 1: # Issue new command
+            #print ("===================================")
+            #print ("Reward for end of step")
+            #print ("===================================")
             reward += (1 * self.oscillation_penalty())
             reward += (1 * self.oscillation_u_penalty())
+            self.step_rates = []
+            self.step_u = []
 
         return reward 
 
