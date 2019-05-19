@@ -51,6 +51,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         self.max_command_change = max_command_change
 
 
+        self.max_rpm = 20952
 
         self.omega_bounds = omega_bounds
         self.max_sim_time = max_sim_time
@@ -76,7 +77,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         # TODO make this dynamic based on whats enabled
         # self.num_inputs = 3
-        self.num_inputs = 14
+        self.num_inputs = 11
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.num_inputs,), dtype=np.float32)
 
         self.command_sent = False
@@ -282,22 +283,23 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         #print ("Iter={}  Command Iter={} REF TARGET={} {} {} ACTUAL={} {} {}".format(self.iteration, self.command_iteration, *ref_target, self.omega_target[0], self.omega_target[1], self.omega_target[2]))
 
-        #reward -= np.sum(np.power(ref_error, 2))
-        reward -= np.sum(np.abs(ref_error))
+        reward -= np.sum(np.power(ref_error, 2))
+        #reward -= np.sum(np.abs(ref_error))
 
-        error_band = np.maximum(np.abs(ref_target) * 0.1, np.array([5]*3)) 
+        error_band = np.maximum(np.abs(ref_target) * 0.05, np.array([5]*3)) 
 
-        #if (np.abs(ref_error) <= error_band).all():
+        if (np.abs(ref_error) <= error_band).all():
         #    reward  += 1000*(1 - np.average(self.y)) 
-        reward += 1000 * (1 - np.average(self.y)) * (1 - np.amin(np.abs(ref_error) / error_band, 1))
-
+            rpm_percent = np.clip(self.esc_motor_angular_velocity/np.array([self.max_rpm]*4), 0, 1)
+            in_band_percent = (np.ones(3) - np.minimum(np.abs(ref_error) / error_band, np.ones(3)))
+            reward += 1000 * np.sum((1 - np.average(rpm_percent)) * in_band_percent)
 
         if self.iteration >= self.next_command_step - 1: # Issue new command
             #print ("===================================")
             #print ("Reward for end of step")
             #print ("===================================")
-            reward += (1 * self.oscillation_penalty())
-            reward += (1 * self.oscillation_u_penalty())
+            #reward += (1 * self.oscillation_penalty())
+            #reward += (1 * self.oscillation_u_penalty())
             self.step_rates = []
             self.step_u = []
 
