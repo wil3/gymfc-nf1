@@ -227,7 +227,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
             #print (" Motor f=", f[i], " A=", amp[i])
 
             #Penalize for any freq greater than cuttoff
-            f_cutoff = 4
+            f_cutoff = 1
             index = 0
             for i in range(len(f)):
                 if f[i] > f_cutoff:
@@ -276,6 +276,16 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         #return overshot_amount_rpy
         
     def compute_reward(self):
+        ref_target = np.round(self.ref[self.command_iteration])
+        ref_error = ref_target - self.imu_angular_velocity_rpy
+
+        percent_error = 100 * np.clip(np.average(np.abs(ref_error))/self.omega_bounds[1], 0, 1)
+        
+        rpm_percent = 100 * np.clip(np.average(self.esc_motor_angular_velocity)/self.max_rpm, 0, 1)
+
+        return -(np.power(percent_error, 2) + (0.05 * rpm_percent))
+
+    def compute_reward2(self):
         reward = 0
 
         ref_target = np.round(self.ref[self.command_iteration])
@@ -291,8 +301,12 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         if (np.abs(ref_error) <= error_band).all():
         #    reward  += 1000*(1 - np.average(self.y)) 
             rpm_percent = np.clip(self.esc_motor_angular_velocity/np.array([self.max_rpm]*4), 0, 1)
-            in_band_percent = (np.ones(3) - np.minimum(np.abs(ref_error) / error_band, np.ones(3)))
-            reward += 1000 * np.sum((1 - np.average(rpm_percent)) * in_band_percent)
+            in_band_percent = np.minimum(np.abs(ref_error) / error_band, np.ones(3))
+            in_band_reward = 10000 * np.sum((1 - np.average(rpm_percent)) * ( 1 - np.average(in_band_percent)))
+            #print ("In band reward=", in_band_reward)
+            reward += in_band_reward
+            
+            
 
         if self.iteration >= self.next_command_step - 1: # Issue new command
             #print ("===================================")
