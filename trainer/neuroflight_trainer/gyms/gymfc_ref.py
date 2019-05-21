@@ -283,13 +283,16 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         
         rpm_percent = 100 * np.clip(np.average(self.esc_motor_angular_velocity)/self.max_rpm, 0, 1)
 
+        y_percent = 100 * np.average(self.y)
+
         #XXX clip and normalize slope to 2
         output_diff = np.abs(np.diff(self.output_history[-2:], axis=0))
         max_diff = 1/3. 
         delta_output_percent = 100 * np.minimum(np.average(output_diff)/max_diff, 1) 
 
 
-        return -(np.power(percent_error, 2) + (0.1 * rpm_percent) + (0.1 * delta_output_percent))
+        #return -(np.power(percent_error, 2) + (0.1 * rpm_percent) + (0.1 * delta_output_percent))
+        return -(np.power(percent_error, 2) + (0.1 * y_percent))
 
     def compute_reward2(self):
         reward = 0
@@ -346,8 +349,16 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         return np.round((self.np_random.beta(2,2, size=3)-0.5)* 2 * self.omega_bounds[1])
         #return np.clip(self.omega_target + delta, self.omega_bounds[0], self.omega_bounds[1])
 
-
     def state(self):
+        """ Get the current state 
+        
+        ob = [angular velocity, accel, orientation, rpm]
+        """
+        state = self.obs.copy()
+        error_delta = (self.measured_error - self.last_measured_error)
+        return np.concatenate([self.measured_error, error_delta]) 
+
+    def state2(self):
         """ Get the current state 
         
         ob = [angular velocity, accel, orientation, rpm]
