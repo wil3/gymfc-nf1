@@ -71,8 +71,8 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
-        #self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
-        self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
+        self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
+        #self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
         self.action = self.action_space.low 
 
         # TODO make this dynamic based on whats enabled
@@ -283,7 +283,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         
         rpm_percent = 100 * np.clip(np.average(self.esc_motor_angular_velocity)/self.max_rpm, 0, 1)
 
-        return -(np.power(percent_error, 2) + (0.05 * rpm_percent))
+        return -(np.power(percent_error, 2) + (0.1 * rpm_percent))
 
     def compute_reward2(self):
         reward = 0
