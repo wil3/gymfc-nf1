@@ -283,7 +283,13 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         
         rpm_percent = 100 * np.clip(np.average(self.esc_motor_angular_velocity)/self.max_rpm, 0, 1)
 
-        return -(np.power(percent_error, 2) + (0.1 * rpm_percent))
+        #XXX clip and normalize slope to 2
+        output_diff = np.abs(np.diff(self.output_history[-2:], axis=0))
+        max_diff = 1/3. 
+        delta_output_percent = 100 * np.minimum(np.average(output_diff)/max_diff, 1) 
+
+
+        return -(np.power(percent_error, 2) + (0.1 * rpm_percent) + (0.1 * delta_output_percent))
 
     def compute_reward2(self):
         reward = 0
