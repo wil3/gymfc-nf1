@@ -77,7 +77,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         # TODO make this dynamic based on whats enabled
         # self.num_inputs = 3
-        self.num_inputs = 11
+        self.num_inputs = 6
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.num_inputs,), dtype=np.float32)
 
         self.command_sent = False
@@ -155,8 +155,15 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         self.output_history.append(self.y)
         self.obs = self.step_sim(self.y)
+
+
+
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
-        self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
+        if self.noise_sigma != 0:
+            self.measured_error = self.true_error + self.np_random.normal(0, self.noise_sigma, size=3)
+        else:
+            self.measured_error = self.true_errro 
+
 
         done = self.sim_time >= self.max_sim_time
 
@@ -292,7 +299,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
 
         #return -(np.power(percent_error, 2) + (0.1 * rpm_percent) + (0.1 * delta_output_percent))
-        return -(np.power(percent_error, 2) + (0.1 * y_percent))
+        return -(np.power(percent_error, 2) + (0.05 * y_percent))
 
     def compute_reward2(self):
         reward = 0
