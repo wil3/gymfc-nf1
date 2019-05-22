@@ -27,6 +27,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         so the seed will be used for sampling the desired state
         """
 
+        self.noise_sigma = 0
         print ("AC Config=", aircraft_config)
 
         #XXX This must be called here so the the variables get initialized
@@ -162,7 +163,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         if self.noise_sigma != 0:
             self.measured_error = self.true_error + self.np_random.normal(0, self.noise_sigma, size=3)
         else:
-            self.measured_error = self.true_errro 
+            self.measured_error = self.true_error
 
 
         done = self.sim_time >= self.max_sim_time
@@ -290,16 +291,16 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         
         rpm_percent = 100 * np.clip(np.average(self.esc_motor_angular_velocity)/self.max_rpm, 0, 1)
 
-        y_percent = 100 * np.average(self.y)
+        y_percent = 100 * np.amax(self.y)
 
         #XXX clip and normalize slope to 2
         output_diff = np.abs(np.diff(self.output_history[-2:], axis=0))
         max_diff = 1/3. 
-        delta_output_percent = 100 * np.minimum(np.average(output_diff)/max_diff, 1) 
+        delta_output_percent = 100 * np.minimum(np.amax(output_diff)/max_diff, 1) 
 
 
-        #return -(np.power(percent_error, 2) + (0.1 * rpm_percent) + (0.1 * delta_output_percent))
-        return -(np.power(percent_error, 2) + (0.05 * y_percent))
+        return -(np.power(percent_error, 2) + (0.05 * y_percent) + (0.1 * delta_output_percent))
+        #return -(np.power(percent_error, 2) + (0.05 * y_percent))
 
     def compute_reward2(self):
         reward = 0
