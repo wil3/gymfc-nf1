@@ -9,4 +9,8 @@ mkdir -p $VALIDATION_RESULTS_DIR
 SDF="/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
 NUM_TRIALS=1
 
-python3 checkpoint_validator.py $SDF --monitor --log-dir=$VALIDATION_RESULTS_DIR --graph=$GRAPH_DIR --max-timesteps=10000000 --num-trials=$NUM_TRIALS --trainer $2
+GYM="gymfc-v1"
+#GYM="gymfc_ref2-v2"
+#GYM="gymfc_ref_beta-v2"
+
+python3 checkpoint_validator.py $SDF --gym-id=$GYM --monitor --log-dir=$VALIDATION_RESULTS_DIR --graph=$GRAPH_DIR --max-timesteps=10000000 --num-trials=$NUM_TRIALS --trainer $2

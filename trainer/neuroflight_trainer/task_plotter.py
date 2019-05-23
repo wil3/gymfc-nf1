@@ -3,6 +3,11 @@ import numpy as np
 import matplotlib   
 import matplotlib.pyplot as plt
 import os
+import math
+import sys
+import hashlib
+from scipy import signal
+
 
 class TaskPlotter:
     def __init__(self, flight_log_dirs, flight_log_name, labels=[]):
@@ -25,26 +30,141 @@ class TaskPlotter:
 
         self.T = 0.001 # simulation time step
 
+    def reflect(self, y, yss):
+        yscale = 1e6
+        y += yscale 
+        yss += yscale
+        if y[0] > yss: # moving in the positive direction
+            print ("HERE")
+            yss += (2*(y[0] - yss))
+            diff = np.absolute(y - y[0])
+            print ("Diff", 2* diff)
+            y = y + (2*diff)
+
+        return y, yss
+
+    def damping_ratio(self,ax, actual_rpy, desired_rpy):
+
+
+        command_times = self.slice_flight(desired_rpy)
+        xs = []
+        ys = []
+        for i in range(len(command_times)):
+            if i < len(command_times) - 1:
+                start = command_times[i]
+                end = command_times[i+1] + 1
+                step = actual_rpy[start:end,:]
+                ss_step = desired_rpy[start:end,:]
+                ss_r = ss_step[0,0]
+                ss_p = ss_step[0,1]
+                ss_y = ss_step[0,2]
+                r = step[:,0]
+                p = step[:,1]
+                y = step[:,2]
+
+
+
+
+                r, ss_r = self.reflect(r, ss_r) 
+                ax2 = ax[0].twinx()
+                ax2.plot(range(start, end), r, color='r')
+
+                zeta = self.damping(r, ss_r)
+                print ("{} Zeta={:.2f}".format(start, zeta))
+
+                """
+                N = len(r) 
+                T = self.T
+                print ("Step ", start)
+                for ax in [r, p, y]:
+                    f = np.linspace(0, 1 / T, N)[:N // 2]
+                    fft = np.fft.fft(ax)
+                    amp = np.abs(fft)[:N // 2] * 1 / N
+                    max_a_index = np.argmax(amp)
+                    max_a = np.amax(amp)
+                    fp = f[max_a_index]
+                    level = (1/np.sqrt(2)) *  max_a
+
+                    fu = 0
+                    for i in range(max_a_index, len(amp)):
+                        if amp[i] >= level:
+                            fu = f[i] 
+                    fl = 0 
+                    if max_a_index > 0:
+                        for i in range(max_a_index -1, 0, -1):
+                            if amp[i] <= level:
+                                fl = f[i]
+                    
+                    damping_coef = self.half_quadratic_gain(fl, fu, fp)
+                    print ("\tZeta={:.2f} fl={} fu={} fp={} Gain={}".format(damping_coef, fl, fu, fp, level))
+                """
+
+
+    def damping(self, y, yss):
+        """
+        underdamped zeta < 1
+        undamped zeta == 0 
+        overdamped zeta > 1
+        """
+        ypeak = np.amax(y)#self.y_peak(y, yss)
+        mp = (ypeak - yss) / yss # Maximum overshoot
+        print ("ypeak=", ypeak, " mp=", mp)
+        return np.sqrt(
+            np.power(np.log(mp), 2) / 
+            (np.power(np.log(mp), 2) + np.power(math.pi, 2))
+        )
+
+    def y_peak(self, y, yss):
+
+        if y[0] <= yss: # moving in the positive direction
+            return np.amax(y)
+        else:  # moving in the negative direction
+            return np.amin(y)
+
+        """
+        ypeak = 0
+        for y_ in y:
+            if y_ > ypeak:
+                ypeak = y_
+        """
+
+
+    def half_quadratic_gain(self, fl, fu, fp):
+
+        a = 4 * np.power((fu - fl)/fp, 2)
+        b = np.power((fu - fl)/fp, 4)
+        c = 0.5 - np.sqrt(np.power(4 + a - b, -1))
+
+        return np.sqrt(c)
+
     def load_data(self, filepath):
-        data = np.loadtxt(filepath, delimiter=",", skiprows=1)
+        data = np.loadtxt(filepath, delimiter=",", skiprows=1)#[:5000,:]
         reward_size = 1
         action_size = 4
         actual_size = 3
         target_size = 3
-        input_size = data.shape[1] - (reward_size + action_size + actual_size + target_size)
+        motor_velocity_size = 4
+        input_size = data.shape[1] - (reward_size + action_size + actual_size + target_size + motor_velocity_size)
 
         start_index = 0
         states = data[:, start_index : start_index + input_size]
         start_index += input_size
         rewards = data[:, start_index]
-        start_index += 1
-        actions = data[:, start_index : start_index + 4]
-        start_index += 4
-        actual_rates = data[:, start_index : start_index + 3]
-        start_index += 3
-        target_rates = data[:, start_index : start_index + 3 ]
+        start_index += reward_size
 
-        return states, rewards, actions, actual_rates, target_rates
+        actions = data[:, start_index : start_index + 4]
+        start_index += action_size
+
+        actual_rates = data[:, start_index : start_index + 3]
+        start_index += actual_size
+
+        target_rates = data[:, start_index : start_index + 3 ]
+        start_index += target_size
+
+        motor_velocity = data[:, start_index : start_index + 4 ]
+
+
+        return states, rewards, actions, actual_rates, target_rates, motor_velocity
 
         """
         # All of the setpoints will be of the one that took the longest
@@ -84,7 +204,7 @@ class TaskPlotter:
 
 
     def plot_flights(self):
-        num_subplots = 4
+        num_subplots = 6
 
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
         f.set_size_inches(10, 5)
@@ -99,7 +219,7 @@ class TaskPlotter:
 
         # Asser targets are the same
         desired_rpy = [] 
-        for _, _, _, _, flight_desired_rpy in flight_data:
+        for _, _, _, _, flight_desired_rpy, _ in flight_data:
             if len(desired_rpy) > 0:
                 if not (desired_rpy == flight_desired_rpy).all():
                     raise SystemExit("Flights do not have same desired rates.")
@@ -119,6 +239,9 @@ class TaskPlotter:
         desired_y = desired_rpy[:,2]
         errorbars = False
 
+        ##
+        # First plot the reference line for the axis plots
+        ##
         if errorbars:
             ax[0].plot(t, desired_r -  threshold , error_linestyle, alpha=0.5)
             ax[0].plot(t, desired_r +  threshold , error_linestyle, alpha=0.5)
@@ -133,9 +256,14 @@ class TaskPlotter:
             ax[2].plot(t, desired_y -  threshold , error_linestyle, alpha=0.5)
             ax[2].plot(t, desired_y +  threshold , error_linestyle, alpha=0.5)
         ax[2].plot(t, desired_y, reflinestyle, label=y_ref_label)
+
+        self.plot_ref(ax, desired_rpy)
         
+        #####
+        # Now plot the collected data
+        #####
         for data in flight_data:
-            (states, rewards, actions, actual_rpy, desired_rpy) = data 
+            (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity) = data 
 
             accel_xyz = []
             orient_quat = []
@@ -145,7 +273,7 @@ class TaskPlotter:
             orient_quat = states[:,6:10]
             motor_rpy = states[:,10:14]
             """
-            actions = (np.clip(actions, -1, 1) + 1) * 0.5
+            actions = (np.clip(actions, -2, 2) + 2) * 0.25
 
             self.plot_flight(ax, 
                   t,
@@ -157,10 +285,14 @@ class TaskPlotter:
                   orient_quat,
                   motor_rpy,
                   rewards,
-                  actions
+                  actions,
+                  motor_velocity
                  )
-            print (self.labels[i])
-            self.performance_metrics(actual_rpy, desired_rpy, actions)
+            #self.damping_ratio(ax, actual_rpy, desired_rpy)
+            #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
+            #self.plot_full_motor_spectrum(actions)
+            #print (self.labels[i])
+            self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
 
             i+=1
 
@@ -174,33 +306,296 @@ class TaskPlotter:
         ax[1].set_ylabel("Pitch ({})".format(self.unit_rotation))
         ax[2].set_ylabel("Yaw ({})".format(self.unit_rotation))
         # Since we have a shcared X axis, set the last one
-        ax[-1].set_xlabel("Time (s)")
+        ax[-1].set_xlabel("Steps (s)")
+
+        #plt.show()
+
+    def plot_ref(self, ax, desired_rpy):
+
+        r = desired_rpy[:,0]
+        p = desired_rpy[:,1]
+        y = desired_rpy[:,2]
+        command_times = self.slice_flight(desired_rpy)
+        print ("Len R=", len(r))
+        print (command_times)
+        xs = []
+        ys = []
+        last_rpy = np.zeros(3)
+        for i in range(len(command_times)):
+            if i < len(command_times) - 1:
+                start = command_times[i]
+                end = command_times[i+1] + 1
+                #print ("Start time=", start, " End time=", end)
+                #print ("Len R=", len(r), "Len P=", len(p), " Len Y=", len(y))
+                current_sp = np.array([r[start], p[start], y[start]])
+                #print ("SP=", current_sp)
+
+                t = np.linspace(0, (end-start)*0.001)
+                print (t)
+
+
+
+                d = current_sp - last_rpy 
+                tau =0.1 
+                V0 = last_rpy
+                for i in range(3):
+                    A = current_sp[i] 
+                    print ("AX=", i, " A=", A, " V0=", V0[i])
+                    ref = V0[i]*np.exp(-t/tau) + A * (1 - np.exp(-t/tau))
+                    ax[i].plot(start + t/0.001, ref, color='r')
+                last_rpy = current_sp.copy()
+
+
+
+    def plot_rate_spectrum(self):
+
+        np.set_printoptions(precision=3)
+        np.set_printoptions(threshold=sys.maxsize)
+
+
+        flight_data = []
+        i=0
+        for d in self.flight_log_dirs:
+            filepath = os.path.join(d, self.flight_log_name)
+            flight_data.append(self.load_data(filepath))
+
+        f, ax = plt.subplots(3, sharex=True, sharey=False)
+        c = 0
+        for data in flight_data:
+            (states, rewards, actions, actual_rpy, desired_rpy) = data 
+
+            N = len(actual_rpy) 
+            T = self.T
+
+            end = 20
+            for i in range(3):
+                f = np.linspace(0, 1 / T, N)[:N // 2]
+                fft = np.fft.fft(actual_rpy[:,i])
+                amp = np.abs(fft)[:N // 2] * 1 / N
+
+                bins = np.linspace(1, 500, 501)
+                digitize = np.digitize(f, bins)
+                width = f[1] - f[0]
+                ax[i].bar(f, amp, width=width, label=self.labels[c], alpha=0.25)
+                #print ("f=", f)
+                #print ("A=", amp)
+
+                ax[i].legend(loc="right")
+                ax[i].set_xlim(left=0, right = 20)
+            c+=1
 
         plt.show()
 
+    def plot_full_motor_spectrum(self, actions):
+        f, ax = plt.subplots(1)
+        #actions = actions.flatten()
+        actions = actions[:,0]
+        actions = signal.detrend(actions)
+        N = len(actions) 
+        print ("Len actions=", N)
+        T = self.T
+        f = np.linspace(0, 1 / T, N)[:N // 2]
+        fft = np.fft.fft(actions)
+        amp = np.abs(fft)[:N // 2] * 1 / N
+        max_amp = amp[amp>=0.5]
+        max_f = f[np.argmax(amp)]
+        #print ("M",i, "T=", start, " A Max=", np.amax(amp), " A>0.5=", max_amp, " @ f=", max_f, " f=", f)
+        #xs += (start + np.array(list(range(len(amp))))).tolist()
+        #ys += amp.tolist()
+        ax.bar(f, amp, linewidth=2)
 
-    def performance_metrics(self, actual_rpy, desired_rpy, actions):
-        error = np.sum(np.abs(actual_rpy - desired_rpy), axis=0)
-        print ("\tTotal Error=", error)
 
-        action_total = np.sum(actions, axis=0)
-        print ("\tTotal output=", action_total)
 
-        command_times = self.slice_flight(actual_rpy, desired_rpy)
+    def plot_motor_spectrum(self, ax, actual_rpy, desired_rpy, actions):
 
-        rate_oscillations = 0
-        output_oscillations = 0
-        for i in range(2):#range(len(command_times)):
-            if i < len(command_times) -1:
+        command_times = self.slice_flight(desired_rpy)
+        xs = []
+        ys = []
+        for i in range(len(command_times)):
+            if i < len(command_times) - 1:
                 start = command_times[i]
                 end = command_times[i+1] + 1
-                rate_oscillations += self.rate_oscillation(actual_rpy[start:end,:])
-                output_oscillations += self.output_oscillation(actions)
+                step = actions[start:end,:]
 
-        print ("\tRate Oscillation Total=", rate_oscillations)
-        print ("\tOutput Oscillation Total=", output_oscillations)
+                m1 = step[:,0]
+                m2 = step[:,1]
+                m3 = step[:,2]
+                m4 = step[:,3]
 
-    def slice_flight(self, actual_rpy, desired_rpy):
+                N = len(m1) 
+                T = self.T
+                i = 0
+                for m in [m1, m2, m3, m4]:
+                #for m in [m1]:
+                    f = np.linspace(0, 1 / T, N)[:N // 2]
+                    fft = np.fft.fft(m)
+                    amp = np.abs(fft)[:N // 2] * 1 / N
+                    max_amp = amp[amp>=0.5]
+                    max_f = f[np.argmax(amp)]
+                    print ("M",i, "T=", start, " A Max=", np.amax(amp), " A>0.5=", max_amp, " @ f=", max_f, " f=", f)
+                    #xs += (start + np.array(list(range(len(amp))))).tolist()
+                    #ys += amp.tolist()
+                    i+= 1
+                #ax.axvline(start, linewidth=2, color='r', alpha=0.5)
+        #ax.bar(xs, ys, linewidth=2)
+
+    def plot_progress(self):
+        data_indices = [0,1,2,3,4]
+        ylabels = ["Error Sum", "Output Sum", "Rate Oscillations", "Output Oscillations", "Rewards" ]
+
+        num_subplots = len(data_indices)
+        f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
+
+        flight_count = 0
+
+        cache_name = ""
+        cache = {}
+        for flight_log_dir in self.flight_log_dirs:
+            trial_id = os.path.basename(os.path.abspath(os.path.join(flight_log_dir, "..")))
+            cache_filename = hashlib.sha256(trial_id.encode()).hexdigest() + ".cache"
+            cache_filepath = os.path.join("/tmp", cache_filename)
+            print ("Checking for cache at ", cache_filepath)
+            if os.path.isfile(cache_filepath):
+                print ("Found cache file for ", trial_id)
+                # Cache entry
+                # trial_id, step, record data
+                #
+
+                # XXX For the first one, numpy things its just a ID array
+                # so wait fir the second result
+                cache_data = np.loadtxt(cache_filepath)#[:5000,:]
+                if len(cache_data.shape) > 1:
+                    for record in cache_data:
+                        #id_ = record[0]
+                        step = int(record[0])
+                        data = record[1:]
+                        if not (trial_id in cache):
+                            cache[trial_id] = {}
+                        if not (step in cache[trial_id]):
+                            cache[trial_id][step] = []
+
+                        cache[trial_id][step] = data.tolist()
+
+        for flight_log_dir in self.flight_log_dirs:
+            x = []
+            y = []
+            trial_id = os.path.basename(os.path.abspath(os.path.join(flight_log_dir, "..")))
+
+            dir_names = self.get_immediate_subdirectories(flight_log_dir)
+            steps = map(int, dir_names)
+            steps_sorted = sorted(steps)
+            for step in steps_sorted:
+
+                in_cache = False
+                if trial_id in cache:
+                    if step in cache[trial_id]:
+                        in_cache = True
+                        #print ("\t {} {} in cache".format(trial_id, step))
+
+                if not in_cache:
+                    filepath = os.path.join(flight_log_dir, str(step), self.flight_log_name)
+                    if os.path.isfile(filepath):
+                        print ("Progessing ", filepath)
+                        (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity) = self.load_data(filepath)
+                        actions = (np.clip(actions, -1, 1) + 1) * 0.5
+                        metrics = self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity) + [np.sum(rewards)]
+
+                        # Add to cache so we dont have to do this again next time
+                        if not (trial_id in cache):
+                            cache[trial_id] = {}
+                        cache[trial_id][step] = metrics
+                        y.append(metrics)
+                        x.append(step)
+                else:
+                    if step == steps_sorted[-1]:
+                        print ("{} last step={} in cache.".format(trial_id, step))# cache[trial_id][step] )
+
+
+                    y.append(cache[trial_id][step])
+                    x.append(step)
+
+            self.write_cache(cache[trial_id], trial_id)
+            #print ("X=", x)
+            #print ("Y=", y)
+            xx = np.array(x)
+            yy = np.array(y)
+
+            # plot a single trial for all the metrics
+            for i in range(len(ax)):
+                metric_index = data_indices[i]
+                data = yy[:,metric_index]
+                ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count])
+                ax[i].legend(loc="right")
+                #ax[i].set_yscale('log')
+
+            #ax[4].yscale('log')
+
+            flight_count += 1
+
+
+        for i in range(len(ax)):
+            metric_index = data_indices[i]
+            ax[i].set_ylabel(ylabels[metric_index])
+        # Since we have a shcared X axis, set the last one
+        ax[-1].set_xlabel("Timesteps")
+
+        plt.show()
+
+    def read_cache(self):
+        pass
+
+    def write_cache(self, cache, trial_id):
+        data = []
+        #print ("Cache=", cache)
+        for step, metrics in cache.items():
+            data.append([step] + metrics)
+        #print ("Data=", data)
+        cache_filename = hashlib.sha256(trial_id.encode()).hexdigest() + ".cache"
+        cache_filepath = os.path.join("/tmp", cache_filename)
+
+        print ("Writing to cache...", cache_filepath)
+        np.savetxt(cache_filepath, data)
+
+    def get_immediate_subdirectories(self, a_dir):
+        return [name for name in os.listdir(a_dir)
+            if os.path.isdir(os.path.join(a_dir, name))]
+
+    def performance_metrics(self, actual_rpy, desired_rpy, actions, motor_velocity):
+        """
+        Args:
+            actions: Numpy array of all the flight actions each of shape (4,1)
+
+        Returns:
+            List of metrics
+
+        """
+        error = np.average(np.abs(actual_rpy - desired_rpy), axis=0)
+        print ("\tAverage Error=", error)
+
+        action_total = np.average(actions, axis=0)
+        print ("\tAverage Motor Output=", action_total)
+
+        print ("\tAverage Motor Velocity=", np.average(motor_velocity))
+        command_times = self.slice_flight(desired_rpy)
+
+        rate_oscillations = []
+        output_oscillations =[] 
+        for i in range(len(command_times)):
+            if i < len(command_times) - 1:
+                start = command_times[i]
+                end = command_times[i+1] + 1
+                rate_oscillations.append(self.rate_oscillation(actual_rpy[start:end,:]))
+                output_oscillations.append(self.output_oscillation(actions[start:end,:]))
+
+
+        ave_rate_oscillations = np.average(rate_oscillations)
+        ave_output_oscillations = np.average(output_oscillations)
+        print ("\tAverage Rate Oscillation=", ave_rate_oscillations)
+        print ("\tAverage Motor Output Oscillation=", ave_output_oscillations)
+
+        return [np.average(error), np.average(action_total), ave_rate_oscillations, ave_output_oscillations]
+
+    def slice_flight(self,  desired_rpy):
         """
         Slice the flight into steps
 
@@ -217,6 +612,7 @@ class TaskPlotter:
         #
 
     def output_oscillation(self, s):
+        """ Return """
         signal = s# * 1000.0
         m1 = signal[:,0]
         m2 = signal[:,1]
@@ -250,7 +646,7 @@ class TaskPlotter:
             penalty += np.sum(f * amp)
         return penalty
 
-    def analyze(self, actual_rpy, desired_rpy):
+    def plot_spectrum(self, actual_rpy, desired_rpy):
         N = len(actual_rpy) 
         f = np.linspace(0, 1 / self.T, N)[:N // 2]
 
@@ -288,7 +684,8 @@ class TaskPlotter:
                   orient_quat,
                   motor_rpy,
                   rewards,
-                  u 
+                  u,
+                    motor_velocity
                   ):
         """
         Args:
@@ -376,16 +773,54 @@ class TaskPlotter:
 
             subplot_index += 1
 
+
+
+        if len(motor_velocity) > 0:
+            subplot_index += 1
+            ax[subplot_index].set_ylabel("Motor Velocity (RPM)")
+
+            i=0
+            #if len(self.alphas) > 0:
+            #    alpha = self.alphas[i]
+            m0 = motor_velocity[:,0]
+            m1 = motor_velocity[:,1]
+            m2 = motor_velocity[:,2]
+            m3 = motor_velocity[:,3]
+
+            ax[subplot_index].plot(t, m0, label="{} M1".format(self.labels[i]), linestyle=':', color=color, alpha=alpha)#, color=motorcolor[i][0])
+            ax[subplot_index].plot(t, m1, label="{} M2".format(self.labels[i]), linestyle="-", color=color, alpha=alpha)#, color=motorcolor[i][1],)
+            ax[subplot_index].plot(t, m2, label="{} M3".format(self.labels[i]), linestyle="-.", color=color, alpha=alpha)#, color=motorcolor[i][2],)
+            ax[subplot_index].plot(t, m3, label="{} M4".format(self.labels[i]), linestyle='--', color=color, alpha=alpha)#color=motorcolor[i][3],
+            ax[subplot_index].legend( loc='upper right', ncol=4)
+
+            subplot_index += 1
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('input', nargs="+", help='Single file or directory')
     parser.add_argument('--filename', help='Single file or directory')
-  
     parser.add_argument('--labels', help="")
+    parser.add_argument('-f', '--plot-flight', action="store_true")
+    parser.add_argument('-p', '--plot-progress', action="store_true")
 
     args = parser.parse_args()
     
     labels = args.labels.split(",") if args.labels else [] 
 
     plotter = TaskPlotter(args.input, args.filename, labels=labels)
-    plotter.plot_flights()
+    np.set_printoptions(precision=3)
+    np.set_printoptions(threshold=sys.maxsize)
+
+    if args.plot_flight:
+        print ("Plot flight")
+        plotter.plot_flights()
+        plt.show()
+
+        #plt.figure()
+        #plotter.plot_rate_spectrum()
+    elif args.plot_progress:
+        print ("Plot Progress")
+        plotter.plot_progress()
+
+
+

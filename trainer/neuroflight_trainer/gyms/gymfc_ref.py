@@ -297,6 +297,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         output_diff = np.abs(np.diff(self.output_history[-2:], axis=0))
         max_diff = 1/3. 
         delta_output_percent = 100 * np.minimum(np.amax(output_diff)/max_diff, 1) 
+        print ("Out diff=", output_diff, " %=", delta_output_percent)
 
 
         return -(np.power(percent_error, 2) + (0.05 * y_percent) + (0.1 * delta_output_percent))

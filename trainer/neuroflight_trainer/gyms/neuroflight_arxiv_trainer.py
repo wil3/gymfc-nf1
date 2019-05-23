@@ -70,7 +70,10 @@ class GyroErrorGyroDeltaErrorEnv(FlightControlEnv, gym.Env):
         self.pwm_output = action
         self.pwm_history.append(self.pwm_output)
         self.obs = self.step_sim(action)
-        self.rate = self.obs[:]
+        self.rate = self.imu_angular_velocity_rpy
+
+
+
         self.true_error = self.omega_target - self.rate
         if self.noise_sigma != 0:
             self.rate += self.np_random.normal(0, self.noise_sigma, size=3)
@@ -184,6 +187,7 @@ class GyroErrorGyroDeltaErrorEnv(FlightControlEnv, gym.Env):
                     nonzero_mask = np.product(last_two_outputs, axis=0) > 0
 
             pwm_bonus = beta * np.sum((max_diff - pwm_diff_scaled) * nonzero_mask)
+            print ("PWM Bonus=", pwm_bonus)
             dbg["pwm_bonus"] = pwm_bonus
             r += pwm_bonus
 

@@ -68,7 +68,7 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
         #self.action_space = spaces.Box(np.zeros(4), np.ones(4), dtype=np.float32)
-        self.action_space = spaces.Box([self.action_bounds[0]]*4, [self.action_bounds[1]]*4, dtype=np.float32)
+        self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
         self.action = self.action_space.low 
 
         # TODO make this dynamic based on whats enabled
@@ -266,6 +266,15 @@ class GyroErrorGyroDeltaErrorNoReturnToZeroEnv(FlightControlEnv, gym.Env):
         
     def compute_reward(self):
         reward = 0
+
+        error_band = np.maximum(
+                                            np.abs(self.omega_target) * 0.1,
+                                            np.array([5, 5, 5])
+        ) 
+        lapse = self.sim_time - self.begin_command_time
+        assert(lapse >= 0)
+        if (self.true_error <= error_band).all() and (self.velocity_final_deadline >= lapse).all():
+            reward  += (np.amax(self.y))
 
         #reward -= (10000 * np.amax(self.y))
         #reward -= (1e6 * np.sum(self.action > np.ones(4)))

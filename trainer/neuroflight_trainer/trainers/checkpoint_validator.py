@@ -18,22 +18,22 @@ from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import Gyro
 from tensorforce.contrib.openai_gym import OpenAIGym
 
 
+def action_to_control_signal(action, action_low, action_high):
+    """ Action output is going to be the NN output which if 
+    from tanh will be [-1:1] and will need to be converted to [0:1]"""
+
+    y_low = 0
+    y_high = 1
+
+    ac = np.clip(action, action_low, action_high)
+    return ((y_high - y_low) * (ac - action_low) / (action_high - action_low)) + y_low
+
 class Policy(object):
+    def __init__(self, action_low=None, action_high=None):
+        self.action_low = action_low
+        self.action_high = action_high
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
         pass
-    def reset(self):
-        pass
-
-
-class ActorPolicy(Policy):
-
-    def __init__(self, actor):
-        self.actor = actor
-
-    def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
-        ac, _ = self.actor.pi(state,apply_noise=False, compute_Q=False)
-        return  ac
-
     def reset(self):
         pass
 
@@ -52,18 +52,26 @@ class PbPolicy(Policy):
         pass
 
 class TensorforcePolicy(Policy):
-    def __init__(self, sess):
+    def __init__(self, sess, action_low=None, action_high=None):
+        self.action_low = action_low
+        self.action_high = action_high
+        super().__init__(action_low=action_low, action_high=action_high)
         graph = tf.get_default_graph()
         self.x1 = graph.get_tensor_by_name('ppo/state-state:0') 
         self.x2 = graph.get_tensor_by_name('ppo/deterministic:0')
         self.x3 = graph.get_tensor_by_name('ppo/independent:0')
-        #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
-        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
+        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
+        #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
         self.sess = sess
+
 
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
         y_out = self.sess.run(self.y, feed_dict={self.x1:[state], self.x2:True, self.x3:True })
-        return y_out[0]
+
+        #print ("\tNN Output=", y_out)
+        # XXX What is the output activation
+        output = y_out[0] #self._action_to_control_signal(y_out[0])
+        return output
 
 class BaselinesPolicy(Policy):
     def __init__(self, sess):
@@ -117,7 +125,7 @@ def build_setpoints(bounds, step=10):
                 setpoints.append(sp)
     return setpoints
 
-def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, envelope_sample=0, sp=None, fixed=False):
+def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, envelope_sample=0, sp=None, fixed=False, max_sim_time=None):
     setpoints=[]
     ep_number = 0
     #print_progress(0, num_trials, prefix = 'Progress:', suffix = 'Complete', bar_length = 50)
@@ -141,23 +149,36 @@ def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, env
         num_trials = len(setpoints)
     if sp:
         setpoints.append(sp)
+        # Force the command not to change
+        if hasattr(env.gym, "command_step_range"):
+            env.gym.command_step_range = [1e6, 1e7] 
+        else:
+            env.gym.command_time_range = [1e6, 1e7] 
 
     for i in range(num_trials):
         pi.reset()
         ob = env.reset()
         if len(setpoints) > 0:
-            env.omega_target = np.array(setpoints.pop(0))
-            print ("Setpoint set at command line, setting to ", env.omega_target)
+            env.gym.omega_target = np.array(setpoints.pop(0))
+            print ("Setpoint set at command line, setting to ", env.gym.omega_target)
         sim_time = 0
         actual = np.zeros(3)
         while True:
 
             ac = pi.action(ob, None, None, None)
+            #print ("Input ", ob, " Output=", ac)
 
             ob, done, reward = env.execute(ac)
             #print ("OB=", ob, " RPY=", env.gym.imu_angular_velocity_rpy, " Target=", env.gym.omega_target)
+            #for key,value in env.gym.dbg.items():
+            #    print ("\t{}={:.4f}".format(key, value))
 
-            flight_log.add(ob, reward, ac, env.gym.imu_angular_velocity_rpy, env.gym.omega_target)
+            flight_log.add(ob, 
+                           reward, 
+                           ac, 
+                           env.gym.imu_angular_velocity_rpy, 
+                           env.gym.omega_target,
+                           env.gym.esc_motor_angular_velocity)
 
             if done:
                 flight_log.save(ep_number, ob.shape[0])
@@ -185,7 +206,8 @@ def load_graph(frozen_graph_filename):
         tf.import_graph_def(graph_def, name="prefix")
     return graph
 
-def evaluate(num_trials, 
+def evaluate(gym_id,
+             num_trials, 
              seed, 
              evaluation_results_dir, 
              model_dir, 
@@ -193,7 +215,8 @@ def evaluate(num_trials,
              checkpoint_path=None, 
              exception_q=None, 
              fixed=False, 
-             trainer=None):
+             trainer=None,
+             sp=[]):
     """
     Args:
 
@@ -210,12 +233,14 @@ def evaluate(num_trials,
         max_sim_time = max_sim_time, 
         aircraft_config = args.aircraftconfig)
     """
-    env = OpenAIGym(gym_id="gymfc-v2")
+    env = OpenAIGym(gym_id=gym_id)
+    
 
     try:
         
         checkpoint = tf.train.get_checkpoint_state(model_dir) 
         input_checkpoint = checkpoint.model_checkpoint_path
+        print ("Using checkpoint=", input_checkpoint)
         #rank = MPI.COMM_WORLD.Get_rank()
         workerseed = 0# seed + 1000000 * rank
         flight_log = FlightLog(evaluation_results_dir)
@@ -227,14 +252,17 @@ def evaluate(num_trials,
             saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
             saver.restore(sess, input_checkpoint)
             if trainer == "tensorforce":
-                pi = TensorforcePolicy(sess)
+                pi = TensorforcePolicy(sess, action_low=env.gym.action_space.low[0], action_high=env.gym.action_space.high[0])
             elif trainer == "baselines":
                 pi = BaselinesPolicy(sess)
+            else:
+                raise SystemExit("Unknown trainer ", trainer)
 
             execute_flight(env, 
                  pi, 
                  num_trials, 
-                 flight_log)
+                 flight_log, 
+                sp=sp)
 
     except Exception as e:
         print("exception=", e)
@@ -284,7 +312,8 @@ class OndemandEvals:
         return [name for name in os.listdir(a_dir)
             if os.path.isdir(os.path.join(a_dir, name))]
 
-    def monitor(self, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False, trainer=None):
+    def monitor(self, gym_id, num_trials, seed, evaluation_results_dir, graph, render, max_timesteps, incbounds=False, fixed=False, trainer=None):
+
         checkpoint_dir = graph
 
         c=0
@@ -311,7 +340,17 @@ class OndemandEvals:
 
                 log_dir = os.path.join(evaluation_results_dir, str(checkpoint_timestep) + "/")
                 q = Queue()
-                p = Process(target=evaluate, args=(num_trials, seed, log_dir, graph, render, checkpoint_path,q, fixed, trainer))
+                p = Process(target=evaluate, args=(
+                    gym_id,
+                    num_trials, 
+                                                   seed, 
+                                                   log_dir, 
+                                                   graph, 
+                                                   render, 
+                                                   checkpoint_path,
+                                                   q, 
+                                                   fixed, 
+                                                   trainer))
                 p.start()
                 p.join()
                 self.done_queue.append(str(checkpoint_timestep))
@@ -336,10 +375,11 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser("Evaluate each algorithm")
     parser.add_argument('aircraftconfig', help="File path of the aircraft SDF.")
+    parser.add_argument('--gym-id', default="gymfc_beta-v2")
     parser.add_argument('--num-trials', type=int, default=1)
     parser.add_argument('--seed', help='RNG seed', type=int, default=17)
     parser.add_argument('--log-dir', type=str, default='./', help="Evaluation result directory")
-    parser.add_argument('--graph', type=str, help="Requireed if using a neural controller, if directory is given looks for checkpoint otherwise specify PB file", default='./')
+    parser.add_argument('--graph', type=str, help="Required if using a neural controller (ie not PID), if directory is given looks for checkpoint otherwise specify PB file", default='./')
     parser.add_argument('--trainer', type=str, help="baselines or tensorforce")
     parser.add_argument('--alg', help="NN type is required if using a checkpoint rather than PB. Options are: pid, trpo, ppo, ddpg", type=str, default="pid")
     parser.add_argument('--render', help="Display GUI", action="store_true" )
@@ -365,7 +405,17 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
 
-
-    e = OndemandEvals()
-    e.monitor(args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed, trainer=args.trainer)
+    if args.sp:
+        evaluate(args.gym_id, 
+                 args.num_trials, 
+                 args.seed, 
+                 args.log_dir, 
+                 args.graph, 
+                 False, 
+                 None, 
+                 sp=args.sp, 
+                 trainer=args.trainer)
+    else:
+        e = OndemandEvals()
+        e.monitor(args.gym_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed, trainer=args.trainer)
 

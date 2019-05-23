@@ -4,6 +4,8 @@ import os.path
 import time
 import datetime
 import subprocess
+import numpy as np
+import gym
 
 def get_commit_hash():
     out = subprocess.run(["git", "describe", "--always"], stdout=subprocess.PIPE, encoding="utf-8")
@@ -25,17 +27,19 @@ if __name__ == '__main__':
 
     # Algorithm parameters
     timesteps = 10e6
-    seed = 0 
+    # Uses time to init RNG
+    seed = np.random.randint(0, 1e6)#int(time.time()* 1e6) 
     #flight_log_dir =  os.path.join(training_dir, "logs")
     ckpt_dir = os.path.join(training_dir, "checkpoints")
-    render = True
+    render = False
     ckpt_freq = 100000
     schedule = "linear"
+    #schedule = "constant"
     step_size = 1e-4
     horizon = 500
-    #horizon = 2000
     batchsize = 32
-    #batchsize = 64 
+    #horizon = 512 
+    #batchsize = 2048 
     epochs = 10
 
     # Environment parameters
@@ -43,12 +47,10 @@ if __name__ == '__main__':
     #max_command_change = 800 # max deg/s change between commands
     max_command_change = 0
     omega_bounds = [-800, 800]
+    #env = gym.make("gymfc_ref2-v2")
+    env = gym.make("gymfc-v1")
 
-    env = GyroErrorGyroDeltaErrorNoReturnToZeroEnv( 
-        #omega_bounds,
-        #max_command_change,
-        #max_sim_time = max_sim_time, 
-        aircraft_config = aircraft_config)
+    env.noise_sigma = 5
 
     train(
         env, 

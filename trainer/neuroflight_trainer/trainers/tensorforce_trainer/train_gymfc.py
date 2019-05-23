@@ -91,7 +91,7 @@ def main():
         aircraft_config = args.sdf)
     """
 
-    gym_id = "gymfc_beta-v2"
+    gym_id = "gymfc_ref_beta-v2"
     print ("====================================")
     print ("Running ", gym_id)
     print ("====================================")
