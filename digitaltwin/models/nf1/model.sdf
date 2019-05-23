@@ -411,8 +411,8 @@
       <jointName>prop_1_joint</jointName>
       <linkName>prop_1</linkName>
       <turningDirection>cw</turningDirection>
-      <timeConstantUp>0.0243</timeConstantUp>
-      <timeConstantDown>0.024</timeConstantDown>
+      <timeConstantUp>0.187</timeConstantUp>
+      <timeConstantDown>0.1</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
       <momentConstant>0.08</momentConstant>
@@ -498,8 +498,8 @@
       <jointName>prop_2_joint</jointName>
       <linkName>prop_2</linkName>
       <turningDirection>ccw</turningDirection>
-      <timeConstantUp>0.0243</timeConstantUp>
-      <timeConstantDown>0.024</timeConstantDown>
+      <timeConstantUp>0.187</timeConstantUp>
+      <timeConstantDown>0.1</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
       <momentConstant>0.08</momentConstant>
@@ -585,8 +585,8 @@
       <jointName>prop_3_joint</jointName>
       <linkName>prop_3</linkName>
       <turningDirection>ccw</turningDirection>
-      <timeConstantUp>0.0243</timeConstantUp>
-      <timeConstantDown>0.024</timeConstantDown>
+      <timeConstantUp>0.187</timeConstantUp>
+      <timeConstantDown>0.1</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
       <momentConstant>0.08</momentConstant>
@@ -672,8 +672,8 @@
       <jointName>prop_4_joint</jointName>
       <linkName>prop_4</linkName>
       <turningDirection>cw</turningDirection>
-      <timeConstantUp>0.0243</timeConstantUp>
-      <timeConstantDown>0.024</timeConstantDown>
+      <timeConstantUp>0.187</timeConstantUp>
+      <timeConstantDown>0.1</timeConstantDown>
       <maxRotVelocity>2194</maxRotVelocity>
       <motorConstant>1.4011e-06</motorConstant>
       <momentConstant>0.08</momentConstant>
