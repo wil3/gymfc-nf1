@@ -64,3 +64,8 @@ ln -s path/to/gymfc-aircraft-plugins/build/libgazebo_motor_model.so libgazebo_mo
 5) The aircraft model is located at `digitaltwin/models/nf1/model.sdf` use this
 full file path when executing the GymFC test scripts or initializing GymFC in
 general.
+
+
+# Additional Notes
+
+Total weight in SDF of NF1 is 391 grams.
