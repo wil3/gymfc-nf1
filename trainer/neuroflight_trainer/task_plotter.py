@@ -8,9 +8,10 @@ import sys
 import hashlib
 from scipy import signal
 
-
+import os
+import os.path
 class TaskPlotter:
-    def __init__(self, flight_log_dirs, flight_log_name, labels=[]):
+    def __init__(self, flight_log_dirs, flight_log_name=None, labels=[]):
         """
         Args: 
             flight_log_dirs: A list of all directories storing flight logs
@@ -322,28 +323,36 @@ class TaskPlotter:
         ys = []
         last_rpy = np.zeros(3)
         for i in range(len(command_times)):
+            start = command_times[i]
             if i < len(command_times) - 1:
-                start = command_times[i]
                 end = command_times[i+1] + 1
-                #print ("Start time=", start, " End time=", end)
-                #print ("Len R=", len(r), "Len P=", len(p), " Len Y=", len(y))
-                current_sp = np.array([r[start], p[start], y[start]])
-                #print ("SP=", current_sp)
+            else:
+                end = len(r)
+            #print ("Start time=", start, " End time=", end)
+            #print ("Len R=", len(r), "Len P=", len(p), " Len Y=", len(y))
+            current_sp = np.array([r[start], p[start], y[start]])
+            #print ("SP=", current_sp)
 
-                t = np.linspace(0, (end-start)*0.001)
-                print (t)
+            t = np.linspace(0, (end-start)*0.001)
+            print (t)
 
 
 
-                d = current_sp - last_rpy 
-                tau =0.1 
-                V0 = last_rpy
-                for i in range(3):
-                    A = current_sp[i] 
-                    print ("AX=", i, " A=", A, " V0=", V0[i])
-                    ref = V0[i]*np.exp(-t/tau) + A * (1 - np.exp(-t/tau))
-                    ax[i].plot(start + t/0.001, ref, color='r')
-                last_rpy = current_sp.copy()
+            tau = 0.1 
+            V0 = last_rpy
+            for i in range(3):
+                A = current_sp[i] 
+                print ("AX=", i, " A=", A, " V0=", V0[i])
+                
+                if V0[i] > A: #Decel
+                    tau = 0.1
+                    color = 'r'
+                else: # Accel
+                    tau = 0.187
+                    color = 'g'
+                ref = V0[i]*np.exp(-t/tau) + A * (1 - np.exp(-t/tau))
+                ax[i].plot(start + t/0.001, ref, color=color)
+            last_rpy = current_sp.copy()
 
 
 
@@ -559,6 +568,24 @@ class TaskPlotter:
     def get_immediate_subdirectories(self, a_dir):
         return [name for name in os.listdir(a_dir)
             if os.path.isdir(os.path.join(a_dir, name))]
+
+    def average_performance(self):
+
+        onlyfiles = [f for f in os.listdir(self.flight_log_dirs) if os.path.isfile(os.path.join(mypath, f))]
+
+        errors = []
+        power = []
+        for filename in onlyfiles:
+            filepath = os.path.join(self.flight_log_dirs, filename)
+            states, rewards, actions, actual_rates, target_rates, motor_velocity = self.load_data(filepath)
+            average_error = np.average(np.abs(actual_rpy - desired_rpy))
+            errors.append(average_error)
+            average_power = np.average(actions)
+            power.append(average_power)
+
+
+        return { "error": np.average(errors), "output": np.average(power)}
+
 
     def performance_metrics(self, actual_rpy, desired_rpy, actions, motor_velocity):
         """
