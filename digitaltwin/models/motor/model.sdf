@@ -1,0 +1,198 @@
+<?xml version='1.0'?>
+<sdf version='1.6'>
+
+  <model name='nf1_motor'>
+    <!-- a plugin with this filename is required -->
+    <plugin name="config" filename="libAircraftConfigPlugin.so">
+        <motorCount>1</motorCount>
+        <!-- Where is the center of thrust in relation to this specified link -->
+        <centerOfThrust>
+            <link></link>
+            <offset></offset>
+        </centerOfThrust>
+      <sensors>
+          <sensor type="imu">
+              <enable_angular_velocity>true</enable_angular_velocity>
+              <enable_linear_acceleration>true</enable_linear_acceleration>
+              <enable_orientation>true</enable_orientation>
+          </sensor>
+          <sensor type="esc">
+                <enable_angular_velocity>true</enable_angular_velocity>
+                <enable_temperature>false</enable_temperature>
+                <enable_current>false</enable_current>
+          </sensor>
+      </sensors>
+    </plugin>
+
+
+    
+    <link name="motor_1">
+
+        <pose>0 0.0 0.0 0 -0 0</pose>
+      <inertial>
+        <pose>0.000000 -0.000000 0.008000</pose>
+        <mass>0.02</mass>
+        <inertia>
+          <ixx>1.3131086850610764e-06</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>1.3131086827940408e-06</iyy>
+          <iyz>0</iyz>
+          <izz>1.7728840665083659e-06</izz>
+        </inertia>
+      </inertial>
+      <!--
+      <collision name="motor_1_collision">
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <cylinder>
+            <length>0.005</length>
+            <radius>0.0133</radius>
+          </cylinder>
+        </geometry>
+      </collision>
+-->
+      <visual name="motor_1_visual">
+        <pose>0 0 0 0 -0 0</pose>
+        <geometry>
+          <mesh>
+            <scale>0.001 0.001 0.001</scale>
+            <uri>model://nf1/meshes/motor_hyperlite_2204_2522.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <script>
+            <name>Gazebo/Black</name>
+            <uri>__default__</uri>
+          </script>
+        </material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
+    </link>
+
+    <joint name="motor_1_joint" type="fixed">
+        
+        <pose>0 0 0 0 -0 0</pose>
+        <child>motor_1</child>
+        <parent>world</parent>
+    </joint>
+
+
+    
+    <link name="prop_1">
+    <pose>-0.0 -0.0 0.016 0 -0 0</pose>
+      <inertial>
+        <pose>-0.000004 0.000009 0.002041</pose>
+        <mass>0.00511</mass>
+        <inertia>
+          <ixx>2.157959928944065e-06</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>2.1559551412902913e-06</iyy>
+          <iyz>0</iyz>
+          <izz>4.242412526026635e-06</izz>
+        </inertia>
+      </inertial>
+      <!--
+      <collision name="prop_1_collision">
+        <pose>0 0 0 1.57 -0 0</pose>
+        <geometry>
+          <cylinder>
+            <length>0.005</length>
+            <radius>0.0635</radius>
+          </cylinder>
+        </geometry>
+        <surface>
+          <contact>
+            <ode/>
+          </contact>
+          <friction>
+            <ode/>
+          </friction>
+        </surface>
+      </collision>
+-->
+      <visual name="prop_1_visual">
+        <pose>0 0 0 1.5708 -0 3.1415</pose>
+        <geometry>
+          <mesh>
+            <scale>0.001 0.001 0.001</scale>
+            <uri>model://nf1/meshes/prop_gemfan_5152R_cw.dae</uri>
+          </mesh>
+        </geometry>
+        <material>
+          <script>
+            <name>Gazebo/Red</name>
+            <uri>__default__</uri>
+          </script>
+        </material>
+      </visual>
+      <gravity>1</gravity>
+      <velocity_decay/>
+      <self_collide>0</self_collide>
+    </link>
+    <joint name="prop_1_joint" type='revolute'>
+      <child>prop_1</child>
+
+      <parent>motor_1</parent>
+      <!--<parent>motor_1</parent>-->
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit>
+          <lower>-1e+16</lower>
+          <upper>1e+16</upper>
+        </limit>
+        <dynamics>
+          <spring_reference>0</spring_reference>
+          <spring_stiffness>0</spring_stiffness>
+        </dynamics>
+        <use_parent_model_frame>1</use_parent_model_frame>
+      </axis>
+    </joint>
+    <plugin name="prop_1_motor_model" filename='libgazebo_motor_model.so'>
+      <robotNamespace></robotNamespace>
+      <jointName>prop_1_joint</jointName>
+      <linkName>prop_1</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.187</timeConstantUp>
+      <timeConstantDown>0.1</timeConstantDown>
+      <maxRotVelocity>2622</maxRotVelocity>
+      <motorConstant>1.4011e-06</motorConstant>
+      <momentConstant>0.08</momentConstant>
+      <motorNumber>0</motorNumber>
+      <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
+      <rotorVelocityUnits>rpm</rotorVelocityUnits>
+      <joint_control_pid>
+          <!--<p>0.00007</p>-->
+          <p>0.00004</p>
+          <i>0.0000001</i>
+          <d>0</d>
+          <iMin>-100</iMin>
+          <iMax>100</iMax>
+          <!-- This has been found by finding the max slope for the ramp at 
+               100% and then what this would be for each time step --> 
+          <cmdMin>-240</cmdMin>
+          <cmdMax>240</cmdMax>
+      </joint_control_pid>
+
+    </plugin>
+    <plugin name='gazebo_imu_plugin' filename='libgazebo_imu_plugin.so'>
+      <robotNamespace></robotNamespace>
+      <linkName>motor_1</linkName>
+      <imuTopic>/imu</imuTopic>
+      <gyroscopeNoiseDensity>0.0003394</gyroscopeNoiseDensity>
+      <gyroscopeRandomWalk>3.8785e-05</gyroscopeRandomWalk>
+      <gyroscopeBiasCorrelationTime>1000.0</gyroscopeBiasCorrelationTime>
+      <gyroscopeTurnOnBiasSigma>0.0087</gyroscopeTurnOnBiasSigma>
+      <accelerometerNoiseDensity>0.004</accelerometerNoiseDensity>
+      <accelerometerRandomWalk>0.006</accelerometerRandomWalk>
+      <accelerometerBiasCorrelationTime>300.0</accelerometerBiasCorrelationTime>
+      <accelerometerTurnOnBiasSigma>0.196</accelerometerTurnOnBiasSigma>
+      <angularVelocityUnits>deg/s</angularVelocityUnits>
+    </plugin>
+  </model>
+</sdf>
