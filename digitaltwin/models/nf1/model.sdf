@@ -421,6 +421,15 @@
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
       <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
       <rotorVelocityUnits>rpm</rotorVelocityUnits>
+      <joint_control_pid>
+          <p>0.0001</p>
+          <i>0</i>
+          <d>0</d>
+          <iMin>0</iMin>
+          <iMax>0</iMax>
+          <cmdMin>-0.05</cmdMin>
+          <cmdMax>0.1</cmdMax>
+      </joint_control_pid>
     </plugin>
     
     <link name="prop_2">
@@ -508,6 +517,15 @@
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
       <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
       <rotorVelocityUnits>rpm</rotorVelocityUnits>
+      <joint_control_pid>
+          <p>0.0001</p>
+          <i>0</i>
+          <d>0</d>
+          <iMin>0</iMin>
+          <iMax>0</iMax>
+          <cmdMin>-0.1</cmdMin>
+          <cmdMax>0.05</cmdMax>
+      </joint_control_pid>
     </plugin>
     
     <link name="prop_3">
@@ -595,6 +613,15 @@
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
       <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
       <rotorVelocityUnits>rpm</rotorVelocityUnits>
+      <joint_control_pid>
+          <p>0.0001</p>
+          <i>0</i>
+          <d>0</d>
+          <iMin>0</iMin>
+          <iMax>0</iMax>
+          <cmdMin>-0.1</cmdMin>
+          <cmdMax>0.05</cmdMax>
+      </joint_control_pid>
     </plugin>
     
     <link name="prop_4">
@@ -682,6 +709,15 @@
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
       <rotorVelocitySlowdownSim>1</rotorVelocitySlowdownSim>
       <rotorVelocityUnits>rpm</rotorVelocityUnits>
+      <joint_control_pid>
+          <p>0.0001</p>
+          <i>0</i>
+          <d>0</d>
+          <iMin>0</iMin>
+          <iMax>0</iMax>
+          <cmdMin>-0.05</cmdMin>
+          <cmdMax>0.1</cmdMax>
+      </joint_control_pid>
     </plugin>
     
     <!--
