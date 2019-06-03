@@ -1,0 +1,140 @@
+
+import numpy as np
+from neuroflight_trainer.gyms.base import BaseEnv
+import math
+
+class RewardEnv(BaseEnv):
+    """
+    Collection of performance metrics
+    """
+    def __init__(self,  
+                 aircraft_config=None,
+                 action_bounds = [0, 1],
+                 num_inputs = 6,
+                 max_sim_time = 30
+                 ): 
+        super().__init__(
+            aircraft_config = aircraft_config,
+            action_bounds = action_bounds,
+            num_inputs = num_inputs,
+            max_sim_time = max_sim_time
+        )
+        self.ts = [] #Track times
+        self.es = [] #Track errors
+        self.command_start_time = 0
+        self.target_reached = np.array([False, False, False])
+
+    def mse(self, e, n):
+        return np.sum(np.power(e, 2))/n
+
+    def itae(self, t, e):
+        return np.sum(t * np.abs(e))
+
+    def iae(self, e):
+        return np.sum(np.abs(e))
+
+    def ise(self, e):
+        return np.sum(np.power(e, 2))
+
+    def itse(self, t, e):
+        return np.sum(t * np.power(e, 2))
+
+    def is_target_reached(self):
+        threshold = np.maximum(
+                                            np.abs(self.omega_target) * 0.1,
+                                            np.array([5, 5, 5])
+        ) 
+        return ((np.abs(self.imu_angular_velocity_rpy) >= (np.abs(self.omega_target) - threshold) ) &
+            (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
+
+    def compute_reward(self):
+        self.ts.append(self.sim_time-self.command_start_time)
+        #XXX Have this scaled to the current omega
+        scaled_abs_e_rpy = np.minimum(np.abs(self.true_error) / np.array([self.max_rate] * 3), np.ones(3)) 
+        #d = np.abs(self.omega_target - self.last_omega_target)
+        #scaled_abs_e_rpy = np.minimum(np.abs(self.measured_error) / d, np.ones(3)) 
+        self.es.append(scaled_abs_e_rpy)
+
+
+
+        N = len(self.es)
+        e = np.array(self.es)
+        e_r = e[:,0]
+        e_p = e[:,1]
+        e_y = e[:,2]
+
+        ave_mse = np.average([
+            self.mse(e_r, N),
+            self.mse(e_p, N),
+            self.mse(e_y, N)])
+        max_mse = self.mse(np.ones(N), N)
+
+        ave_itae = np.average([
+            self.itae(self.ts, e_r),
+            self.itae(self.ts, e_p),
+            self.itae(self.ts, e_y),
+        ])
+        max_itae = self.itae(self.ts, np.ones(N))
+
+        ave_iae = np.average([
+            self.iae(e_r),
+            self.iae(e_p),
+            self.iae(e_y),
+        ])
+        max_iae = self.iae(np.ones(N))
+
+        ave_ise = np.average([
+            self.ise(e_r),
+            self.ise(e_p),
+            self.ise(e_y),
+        ])
+        max_ise = self.ise(np.ones(N)) 
+
+        ave_itse = np.average([
+            self.itse(self.ts, e_r),
+            self.itse(self.ts, e_p),
+            self.itse(self.ts, e_y),
+        ])
+        max_itse = self.itse(self.ts, np.ones(N))
+
+        """
+        # positive forces are pulling at the ball joint
+        max_force = 4 * 7 
+        force_penalty = 0
+        for f in self.force:
+            if f > 0:
+                force_penalty += min(f/max_force, 1) # Max ~4 x 7N?
+
+        threshold = np.maximum(
+            np.abs(self.omega_target) * 0.1,
+            np.array([5, 5, 5])
+        ) 
+        output = 0
+        if (np.abs(self.true_error) < threshold).all():
+            ratio = np.average(np.abs(self.true_error)/threshold)
+            output = (1 - np.average(self.y)) * (1-ratio) 
+
+        """
+        r = [
+            -ave_mse/max_mse,
+            -ave_itae/max_itae,
+            -ave_iae/max_iae,
+            -ave_ise/max_ise,
+            -ave_itse/max_itse
+        #    -0.001 * np.amax(self.y)
+        ]
+        #self.dbg = {"r": r}
+        #print ("T=", self.sim_time, " R=", r)
+        #return np.sum(r)
+
+        #return -np.sum(np.power(self.true_error, 2))
+
+        err_rad = np.array(list(map(math.radians, self.true_error)))
+        return -np.average(np.abs(err_rad))
+        #return -np.sum(scaled_abs_e_rpy)
+    def reset(self):
+        self.ts = [] #Track times
+        self.es = [] #Track errors
+        self.command_start_time = 0
+        self.target_reached = np.array([False, False, False])
+        return super().reset()
