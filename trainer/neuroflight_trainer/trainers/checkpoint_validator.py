@@ -16,6 +16,8 @@ from neuroflight_trainer.trainers.fc_learning_utils import FlightLog
 #from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
 from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
 from tensorforce.contrib.openai_gym import OpenAIGym
+from neuroflight_trainer.trainers.pid import  PIDController
+
 
 
 def action_to_control_signal(action, action_low, action_high):
@@ -106,8 +108,6 @@ class PIDPolicy(Policy):
         self.controller = PIDController(pid_roll = self.r, pid_pitch = self.p, pid_yaw =self.y )
 
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
-        desired = list(map(math.degrees, desired))
-        actual = list(map(math.degrees, actual))
         motor_values = np.array(self.controller.calculate_motor_values(sim_time, desired, actual))
         # Need to scale from 1000-2000 to -1:1
         return np.array( [ (m - 1000)/500  - 1 for m in motor_values])
@@ -210,8 +210,8 @@ def evaluate(gym_id,
              num_trials, 
              seed, 
              evaluation_results_dir, 
-             model_dir, 
-             render,  
+             model_dir = None, 
+             render = False,  
              checkpoint_path=None, 
              exception_q=None, 
              fixed=False, 
@@ -248,21 +248,29 @@ def evaluate(gym_id,
         env.gym.seed(workerseed)
 
         pi = None
-        with tf.Session() as sess:
-            saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
-            saver.restore(sess, input_checkpoint)
-            if trainer == "tensorforce":
-                pi = TensorforcePolicy(sess, action_low=env.gym.action_space.low[0], action_high=env.gym.action_space.high[0])
-            elif trainer == "baselines":
-                pi = BaselinesPolicy(sess)
-            else:
-                raise SystemExit("Unknown trainer ", trainer)
-
+        if trainer == "pid":
+            pi = PIDPolicy()
             execute_flight(env, 
                  pi, 
                  num_trials, 
                  flight_log, 
                 sp=sp)
+        else:
+            with tf.Session() as sess:
+                saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
+                saver.restore(sess, input_checkpoint)
+                if trainer == "tensorforce":
+                    pi = TensorforcePolicy(sess, action_low=env.gym.action_space.low[0], action_high=env.gym.action_space.high[0])
+                elif trainer == "baselines":
+                    pi = BaselinesPolicy(sess)
+                else:
+                    raise SystemExit("Unknown trainer ", trainer)
+
+                execute_flight(env, 
+                     pi, 
+                     num_trials, 
+                     flight_log, 
+                    sp=sp)
 
     except Exception as e:
         print("exception=", e)
@@ -415,7 +423,17 @@ if __name__ == "__main__":
                  None, 
                  sp=args.sp, 
                  trainer=args.trainer)
-    else:
+
+    elif args.monitor:
         e = OndemandEvals()
         e.monitor(args.gym_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed, trainer=args.trainer)
+    else:
+        evaluate(args.gym_id, 
+                 args.num_trials, 
+                 args.seed, 
+                 args.log_dir, 
+                 args.graph, 
+                 False, 
+                 None, 
+                 trainer=args.trainer)
 
