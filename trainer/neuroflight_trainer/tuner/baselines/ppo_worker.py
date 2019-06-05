@@ -161,17 +161,21 @@ class PPOWorker(Worker):
     @staticmethod
     def get_configspace():
         cs = CS.ConfigurationSpace()
-        lr = CSH.UniformFloatHyperparameter('lr', lower=1e-6, upper=1e-3, default_value=1e-4, log=True)
-        batchsize = CSH.UniformIntegerHyperparameter('batchsize', lower=8, upper=256, default_value=32)
-        horizon = CSH.UniformIntegerHyperparameter('horizon', lower=256, upper=2000, default_value=500)
-        epochs = CSH.UniformIntegerHyperparameter('epochs', lower=1, upper=50, default_value=10)
+        lr = CSH.UniformFloatHyperparameter('lr', lower=1e-5, upper=3e-4, default_value=1e-4, log=True)
+        batchsize = CSH.UniformIntegerHyperparameter('batchsize', lower=32, upper=2048, default_value=32)
+        horizon = CSH.UniformIntegerHyperparameter('horizon', lower=32,
+                                                   upper=2048, default_value=500)
+        epochs = CSH.UniformIntegerHyperparameter('epochs', lower=3, upper=10, default_value=10)
 
         schedule = CSH.CategoricalHyperparameter('schedule',["linear", "constant"], default_value="linear")
+        lam = CSH.UniformFloatHyperparameter('lam', lower=0.9, upper=0.95, default_value=0.95)
+        gamma = CSH.UniformFloatHyperparameter('gamma', lower=0.8, upper=0.99, default_value=0.99)
+        entropy = CSH.UniformFloatHyperparameter("entropy_regularization",
+                                                 lower=1e-4, upper=1e-2,
+                                                 default_value=0.01)
+        cs.add_hyperparameters([lr, batchsize,  epochs, horizon, lam, gamma,
+                                entropy, schedule])
 
-        lam = CSH.UniformFloatHyperparameter('lam', lower=0, upper=1, default_value=0.95)
-        gamma = CSH.UniformFloatHyperparameter('gamma', lower=0, upper=1, default_value=0.99)
-
-        cs.add_hyperparameters([lr, batchsize,  epochs, schedule, horizon, lam, gamma])
 
         return cs
 

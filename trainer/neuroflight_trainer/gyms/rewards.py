@@ -47,7 +47,7 @@ class RewardEnv(BaseEnv):
         return ((np.abs(self.imu_angular_velocity_rpy) >= (np.abs(self.omega_target) - threshold) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
-    def compute_reward3(self):
+    def compute_reward(self):
         self.ts.append(self.sim_time-self.command_start_time)
         #XXX Have this scaled to the current omega
         #scaled_abs_e_rpy = np.minimum(np.abs(self.true_error) / np.array([self.max_rate] * 3), np.ones(3)) 
@@ -116,16 +116,20 @@ class RewardEnv(BaseEnv):
             output = (1 - np.average(self.y)) * (1-ratio) 
 
         """
+        rel_time = (self.sim_time-self.command_start_time) 
+        alpha = rel_time 
+        beta = rel_time
+        scale = self.max_rate
         r = [
-            #-ave_mse/max_mse,
-            #-ave_itae/max_itae,
-            #-ave_iae/max_iae,
-            #-ave_ise/max_ise,
-            #-ave_itse/max_itse,
-            -1 * np.average(scaled_abs_e_rpy),
-            -0.001 * np.average(self.y)
+            #scale * -ave_mse,
+            #scale * -ave_itae,
+            #scale * -ave_iae,
+            #scale * -ave_ise,
+            #scale * -ave_itse,
+            -alpha * np.sum(np.power(self.true_error, 2)),
+            -beta * np.average(self.y)
         ]
-        self.dbg = {"r": r}
+        #self.dbg = {"r": r}
         #print ("T=", self.sim_time, " R=", r)
         return  np.sum(r) 
 
@@ -137,7 +141,7 @@ class RewardEnv(BaseEnv):
         err_rad = np.array(list(map(math.radians, self.true_error)))
         return -np.sum(np.abs(err_rad))
 
-    def compute_reward(self):
+    def compute_reward3(self):
         # XXX squaring fraction may cause problems?
         #err_rad = np.array(list(map(math.radians, self.true_error)))
         beta = np.power(1, 2)
@@ -145,6 +149,11 @@ class RewardEnv(BaseEnv):
             -np.sum(np.power(self.true_error, 2)),
             -beta * np.average(self.y)
         ])
+
+    def overshoot(self):
+        overshot = ((np.abs(self.imu_angular_velocity_rpy) > (np.abs(self.omega_target)) ) &
+            (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
+        return overshot
 
     def reset(self):
         self.ts = [] #Track times

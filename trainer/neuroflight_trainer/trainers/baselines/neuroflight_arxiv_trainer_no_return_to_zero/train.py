@@ -50,7 +50,7 @@ if __name__ == '__main__':
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
 
-    #env.noise_sigma = 5
+    env.noise_sigma = 5
 
     train(
         env, 
