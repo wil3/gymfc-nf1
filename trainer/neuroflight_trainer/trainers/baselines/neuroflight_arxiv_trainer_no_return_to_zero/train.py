@@ -37,20 +37,20 @@ if __name__ == '__main__':
     #schedule = "constant"
     step_size = 1e-4
     horizon = 500
-    batchsize = 32
+    #horizon = 256 
+    #batchsize = 32
+    batchsize = 32 
     #horizon = 512 
     #batchsize = 2048 
     epochs = 10
 
-    # Environment parameters
-    max_sim_time = 30 # seconds
-    #max_command_change = 800 # max deg/s change between commands
-    max_command_change = 0
-    omega_bounds = [-800, 800]
+    #env_id = "gymfc_ramp_e-de-v1"
+    env_id = "gymfc_continuous_e-motor-v1"
+    env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
-    env = gym.make("gymfc-v1")
+   # env = gym.make("gymfc-v1")
 
-    env.noise_sigma = 5
+    #env.noise_sigma = 5
 
     train(
         env, 

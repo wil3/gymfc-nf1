@@ -18,7 +18,8 @@ class ReferenceModel(FlightControlEnv, gym.Env):
                  command_time_range=[0.5, 2.0],
                  aircraft_config=None,
                  min_acceleration=1000, # What is the acceleration in deg/s^2?
-                 action_bounds = [0, 1]
+                 action_bounds = [0, 1],
+                 num_inputs = 6
                  ): 
         """
         Create a training environment in which the desired angular velcity is continuous.
@@ -78,8 +79,8 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         # TODO make this dynamic based on whats enabled
         # self.num_inputs = 3
-        self.num_inputs = 6
-        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.num_inputs,), dtype=np.float32)
+        
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(num_inputs,), dtype=np.float32)
 
         self.command_sent = False
 
@@ -91,7 +92,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         # Store a 2d array of each target, index by the current ref step
         self.ref = []
-        self.tau = 0.1 
+        self.tau = 0.2 
         self.last_omega_target = np.zeros(3)
 
 
@@ -177,7 +178,22 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         reward = self.compute_reward()
 
+        self.check_issue_command()
         
+
+
+
+        # call after state is called
+        state = self.state()
+        self.last_measured_error = self.measured_error
+        self.last_true_error = self.true_error
+
+        self.command_iteration += 1
+        self.iteration += 1
+
+        return state, reward, done, {}
+
+    def check_issue_command(self):
         if self.iteration >= self.next_command_step-1: # Issue new command
 
             self.command_iteration = 0
@@ -194,17 +210,6 @@ class ReferenceModel(FlightControlEnv, gym.Env):
             self.initial_velocity = self.imu_angular_velocity_rpy
             self.command_counter += 1
 
-
-
-        # call after state is called
-        state = self.state()
-        self.last_measured_error = self.measured_error
-        self.last_true_error = self.true_error
-
-        self.command_iteration += 1
-        self.iteration += 1
-
-        return state, reward, done, {}
 
     def is_target_reached(self):
         threshold = np.maximum(
@@ -297,11 +302,12 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         output_diff = np.abs(np.diff(self.output_history[-2:], axis=0))
         max_diff = 1/3. 
         delta_output_percent = 100 * np.minimum(np.amax(output_diff)/max_diff, 1) 
-        print ("Out diff=", output_diff, " %=", delta_output_percent)
+        #print ("Out diff=", output_diff, " %=", delta_output_percent)
 
 
-        return -(np.power(percent_error, 2) + (0.05 * y_percent) + (0.1 * delta_output_percent))
+        #return -(np.power(percent_error, 2))# + (0.05 * y_percent) + (0.1 * delta_output_percent))
         #return -(np.power(percent_error, 2) + (0.05 * y_percent))
+        return -np.sum(np.power(ref_error, 2))
 
     def compute_reward2(self):
         reward = 0
@@ -356,7 +362,6 @@ class ReferenceModel(FlightControlEnv, gym.Env):
         # Make sure we dont exceed these thresholds
         # Beta is [0-1] scale to [-1, 1]
         return np.round((self.np_random.beta(2,2, size=3)-0.5)* 2 * self.omega_bounds[1])
-        #return np.clip(self.omega_target + delta, self.omega_bounds[0], self.omega_bounds[1])
 
     def state(self):
         """ Get the current state 
@@ -387,7 +392,7 @@ class ReferenceModel(FlightControlEnv, gym.Env):
 
         #return state 
 
-    def reset(self, percent_done=0):
+    def reset(self):
         self.dbg = {}
         self.measured_error = np.zeros(3)
         self.last_measured_error = np.zeros(3)

@@ -47,10 +47,11 @@ class RewardEnv(BaseEnv):
         return ((np.abs(self.imu_angular_velocity_rpy) >= (np.abs(self.omega_target) - threshold) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
-    def compute_reward(self):
+    def compute_reward3(self):
         self.ts.append(self.sim_time-self.command_start_time)
         #XXX Have this scaled to the current omega
-        scaled_abs_e_rpy = np.minimum(np.abs(self.true_error) / np.array([self.max_rate] * 3), np.ones(3)) 
+        #scaled_abs_e_rpy = np.minimum(np.abs(self.true_error) / np.array([self.max_rate] * 3), np.ones(3)) 
+        scaled_abs_e_rpy = np.abs(self.true_error) / np.array([self.max_rate] * 3)
         #d = np.abs(self.omega_target - self.last_omega_target)
         #scaled_abs_e_rpy = np.minimum(np.abs(self.measured_error) / d, np.ones(3)) 
         self.es.append(scaled_abs_e_rpy)
@@ -116,22 +117,34 @@ class RewardEnv(BaseEnv):
 
         """
         r = [
-            -ave_mse/max_mse,
-            -ave_itae/max_itae,
-            -ave_iae/max_iae,
-            -ave_ise/max_ise,
-            -ave_itse/max_itse
-        #    -0.001 * np.amax(self.y)
+            #-ave_mse/max_mse,
+            #-ave_itae/max_itae,
+            #-ave_iae/max_iae,
+            #-ave_ise/max_ise,
+            #-ave_itse/max_itse,
+            -1 * np.average(scaled_abs_e_rpy),
+            -0.001 * np.average(self.y)
         ]
-        #self.dbg = {"r": r}
+        self.dbg = {"r": r}
         #print ("T=", self.sim_time, " R=", r)
-        #return np.sum(r)
+        return  np.sum(r) 
 
         #return -np.sum(np.power(self.true_error, 2))
 
+        #return -np.linalg.norm(err_rad)
+
+    def compute_reward2(self):
         err_rad = np.array(list(map(math.radians, self.true_error)))
-        return -np.average(np.abs(err_rad))
-        #return -np.sum(scaled_abs_e_rpy)
+        return -np.sum(np.abs(err_rad))
+
+    def compute_reward(self):
+        err_rad = np.array(list(map(math.radians, self.true_error)))
+        beta = np.power(math.radians(1), 2)
+        return np.sum([
+            -np.sum(np.power(err_rad, 2)),
+            -beta * np.average(self.y)
+        ])
+
     def reset(self):
         self.ts = [] #Track times
         self.es = [] #Track errors
