@@ -138,10 +138,11 @@ class RewardEnv(BaseEnv):
         return -np.sum(np.abs(err_rad))
 
     def compute_reward(self):
-        err_rad = np.array(list(map(math.radians, self.true_error)))
-        beta = np.power(math.radians(1), 2)
+        # XXX squaring fraction may cause problems?
+        #err_rad = np.array(list(map(math.radians, self.true_error)))
+        beta = np.power(1, 2)
         return np.sum([
-            -np.sum(np.power(err_rad, 2)),
+            -np.sum(np.power(self.true_error, 2)),
             -beta * np.average(self.y)
         ])
 
