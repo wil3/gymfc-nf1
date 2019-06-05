@@ -40,6 +40,8 @@ class FlightLog:
         self.max_sim_time = 0
         self.step_count = 0
 
+        self.debug_labels = []
+
     def is_target_reached(self, desired, actual):
         band = np.maximum(self.MIN_BAND, desired * self.BAND_TOL_PERCENT)
         return ((np.abs(actual) >= (np.abs(desired) - band)) & (np.sign(actual) == np.sign(desired)))
@@ -48,8 +50,16 @@ class FlightLog:
         for i in info:
             self.add(step, state, r, action, i)
 
-    def add(self, state, reward, action, actual, target, motor_velocity):
+    def add(self, state, reward, action, actual, target, motor_velocity,
+            dbg=None):
         record = state.tolist() + [reward] + action.tolist() + actual.tolist() + target.tolist() + motor_velocity.tolist()
+        if dbg:
+            for key, val in dbg.items():
+                record += val
+                if not ("{}-0".format(key) in self.debug_labels):
+                    for i in range(len(val)):
+                        self.debug_labels.append("{}-{}".format(key, i))
+
         #record = np.concatenate([[state], [reward], [action], [target]])
 
         self.log.append(record)
@@ -59,6 +69,9 @@ class FlightLog:
         for i in range(input_size):
             input_header += "x{},".format(i)
         header = input_header + "r, y0, y1, y2, y3, actual_r, actual_p, actual_y, desired_r, desired_p, desired_y, rpm0, rpm1, rpm2, rpm3" 
+        if len(self.debug_labels) > 0:
+            header +=","
+            header += ",".join(self.debug_labels)
 
         data = np.array(self.log)
         filename =  "trial-{}.csv".format(index)
@@ -271,6 +284,7 @@ class FlightLog:
         self.omega_jerk_sum = 0
         self.pwm_jerk_sum = 0
         self.last_sp = []
+        self.debug_labels = []
 
     def save2(self, episode):
         """ If a filename isn't provided then just use the episode number """ 

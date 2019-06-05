@@ -91,16 +91,62 @@ register(
 )
 
 register(
-    id="gymfc_step-v1",
-    entry_point='neuroflight_trainer.gyms.step:StepEnv',
+    id="gymfc_step_e-de-v1",
+    entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErrEnv',
     kwargs={
-        "omega_bounds": [-800, 800], 
-        "max_sim_time": 4., 
-        "command_time_range": [0.5, 2.0],
+        "max_rate": 800,
         "action_bounds":[-1, 1],
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
+register(
+    id="gymfc_step_e-de-rpm-v1",
+    entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErMotorEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_ramp_e-de-v1",
+    entry_point='neuroflight_trainer.gyms.ramp:RampErrDeltaErrEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_continuous_e-de-v1",
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousErrDeltaErrEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "max_rate":800,
+        "pulse_width": 1,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_continuous_e-motor-v1",
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousErrMotorEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "max_rate":300,
+        "pulse_width": 2,
+        "num_inputs":7,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_continuous_e-de-v2",
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousErrDeltaErrEnv2',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "pulse_width": 1,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+
+
 register(
     id="gymfc_step_motor-v1",
     entry_point='neuroflight_trainer.gyms.step:StepMotorEnv',
@@ -124,30 +170,4 @@ register(
     }
 )
 
-
-register(
-    id="gymfc_ref2-v2",
-    entry_point='neuroflight_trainer.gyms.gymfc_ref:ReferenceModel',
-    kwargs={
-        "omega_bounds": [-800, 800], 
-        "max_command_change": 200,
-        "max_sim_time": 30., 
-        "command_time_range": [1.0, 2.0],
-        "action_bounds":[-2, 2],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
-
-register(
-    id="gymfc_ref_beta-v2",
-    entry_point='neuroflight_trainer.gyms.gymfc_ref:ReferenceModel',
-    kwargs={
-        "omega_bounds": [-800, 800], 
-        "max_command_change": 200,
-        "max_sim_time": 30., 
-        "command_time_range": [0.5, 2.0],
-        "action_bounds":[0, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
 

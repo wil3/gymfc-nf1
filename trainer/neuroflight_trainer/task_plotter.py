@@ -139,13 +139,23 @@ class TaskPlotter:
         return np.sqrt(c)
 
     def load_data(self, filepath):
+        input_size = 0
+        with open(filepath) as f:
+                first_line = f.readline()
+                comment = first_line[1:]
+                fields = comment.split(",")
+                for field in fields:
+                    if field.strip().startswith("x"):
+                        input_size += 1
+        print ("Input size computed=", input_size)
         data = np.loadtxt(filepath, delimiter=",", skiprows=1)#[:5000,:]
         reward_size = 1
         action_size = 4
         actual_size = 3
         target_size = 3
         motor_velocity_size = 4
-        input_size = data.shape[1] - (reward_size + action_size + actual_size + target_size + motor_velocity_size)
+        #input_size = self.input_size 
+        dbg_size = data.shape[1] - (reward_size + action_size + actual_size + target_size + motor_velocity_size + input_size)
 
         start_index = 0
         states = data[:, start_index : start_index + input_size]
@@ -163,9 +173,15 @@ class TaskPlotter:
         start_index += target_size
 
         motor_velocity = data[:, start_index : start_index + 4 ]
+        start_index += motor_velocity_size
 
 
-        return states, rewards, actions, actual_rates, target_rates, motor_velocity
+        dbg = []
+        if dbg_size > 0:
+            dbg = data[:, start_index : start_index + dbg_size ]
+
+
+        return states, rewards, actions, actual_rates, target_rates, motor_velocity, dbg
 
         """
         # All of the setpoints will be of the one that took the longest
@@ -204,29 +220,41 @@ class TaskPlotter:
 
 
 
-    def plot_flights(self):
-        num_subplots = 6
-
-        f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
-        f.set_size_inches(10, 5)
+    def plot_dbg(self, dbg):
+        f, ax = plt.subplots(dbg.shape[1], sharex=True, sharey=False)
         plt.setp([a.get_xticklabels() for a in f.axes[:-1]], visible=False)
+        t = np.array(range(dbg.shape[0]))
+
+        for i in range(dbg.shape[1]):
+            ax[i].plot(t, dbg[:,i])
+
+    def plot_flights(self):
 
 
         flight_data = []
         i=0
         for d in self.flight_log_dirs:
-            filepath = os.path.join(d, self.flight_log_name)
-            flight_data.append(self.load_data(filepath))
+            #filepath = os.path.join(d, self.flight_log_name)
+            flight_data.append(self.load_data(d))
 
         # Asser targets are the same
         desired_rpy = [] 
-        for _, _, _, _, flight_desired_rpy, _ in flight_data:
+        dbg_len = 0
+        for _, _, _, _, flight_desired_rpy, _, dbg in flight_data:
+            if len(dbg) > 0:
+                dbg_len = dbg.shape
             if len(desired_rpy) > 0:
                 if not (desired_rpy == flight_desired_rpy).all():
                     raise SystemExit("Flights do not have same desired rates.")
             else:
                 desired_rpy  = flight_desired_rpy
 
+        print ("Num debug fields=", dbg_len)
+        num_subplots = 5
+
+        f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
+        f.set_size_inches(10, 5)
+        plt.setp([a.get_xticklabels() for a in f.axes[:-1]], visible=False)
 
         t = np.array(range(len(desired_rpy[:,0])))
 
@@ -258,13 +286,12 @@ class TaskPlotter:
             ax[2].plot(t, desired_y +  threshold , error_linestyle, alpha=0.5)
         ax[2].plot(t, desired_y, reflinestyle, label=y_ref_label)
 
-        self.plot_ref(ax, desired_rpy)
         
         #####
         # Now plot the collected data
         #####
         for data in flight_data:
-            (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity) = data 
+            (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity, dbg) = data 
 
             accel_xyz = []
             orient_quat = []
@@ -274,7 +301,7 @@ class TaskPlotter:
             orient_quat = states[:,6:10]
             motor_rpy = states[:,10:14]
             """
-            actions = (np.clip(actions, -2, 2) + 2) * 0.25
+            actions = (np.clip(actions, -1, 1) + 1) * 0.5
 
             self.plot_flight(ax, 
                   t,
@@ -294,6 +321,8 @@ class TaskPlotter:
             #self.plot_full_motor_spectrum(actions)
             #print (self.labels[i])
             self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
+            #if len(dbg)>0:
+            #    self.plot_dbg(dbg)
 
             i+=1
 
@@ -449,6 +478,8 @@ class TaskPlotter:
         #ax.bar(xs, ys, linewidth=2)
 
     def plot_progress(self):
+
+        #f, ax = plt.subplots(dbg.shape[1], sharex=True, sharey=False)
         data_indices = [0,1,2,3,4]
         ylabels = ["Error Sum", "Output Sum", "Rate Oscillations", "Output Oscillations", "Rewards" ]
 
@@ -505,9 +536,14 @@ class TaskPlotter:
                     filepath = os.path.join(flight_log_dir, str(step), self.flight_log_name)
                     if os.path.isfile(filepath):
                         print ("Progessing ", filepath)
-                        (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity) = self.load_data(filepath)
+                        (states, rewards, actions, actual_rpy, desired_rpy,
+                         motor_velocity, dbg) = self.load_data(filepath)
                         actions = (np.clip(actions, -1, 1) + 1) * 0.5
-                        metrics = self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity) + [np.sum(rewards)]
+                        metrics = self.performance_metrics(actual_rpy,
+                                                           desired_rpy,
+                                                           actions,
+                                                           motor_velocity) + [np.average(rewards)]# + np.average(dbg,
+                                                          # axis=0).tolist()
 
                         # Add to cache so we dont have to do this again next time
                         if not (trial_id in cache):
@@ -533,7 +569,12 @@ class TaskPlotter:
             for i in range(len(ax)):
                 metric_index = data_indices[i]
                 data = yy[:,metric_index]
-                ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count])
+                alpha = 0.3
+                if flight_count == len(self.flight_log_dirs) -1:
+                    alpha = 1
+                    ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha, color="k")
+                else:
+                    ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha)
                 ax[i].legend(loc="right")
                 #ax[i].set_yscale('log')
 
@@ -712,7 +753,8 @@ class TaskPlotter:
                   motor_rpy,
                   rewards,
                   u,
-                    motor_velocity
+                  motor_velocity,
+                  dbg = None
                   ):
         """
         Args:
@@ -803,7 +845,6 @@ class TaskPlotter:
 
 
         if len(motor_velocity) > 0:
-            subplot_index += 1
             ax[subplot_index].set_ylabel("Motor Velocity (RPM)")
 
             i=0

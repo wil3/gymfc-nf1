@@ -30,6 +30,10 @@ import os
 import time
 import sys
 
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+import tensorflow as tf
+tf.logging.set_verbosity(tf.logging.ERROR)
+
 from tensorforce.agents import Agent
 from tensorforce.execution import Runner
 
@@ -44,7 +48,7 @@ import numpy as np
 def main():
     parser = argparse.ArgumentParser()
 
-    #parser.add_argument('gym_id', help="Id of the Gym environment")
+    parser.add_argument('gym_id', help="Id of the Gym environment")
     parser.add_argument('-i', '--import-modules', help="Import module(s) required for environment")
     parser.add_argument('-a', '--agent', help="Agent configuration file")
     parser.add_argument('-n', '--network', default=None, help="Network specification file")
@@ -77,25 +81,11 @@ def main():
         for module in args.import_modules.split(','):
             importlib.import_module(name=module)
 
-    """
-    # Environment parameters
-    max_sim_time = 30 # seconds
-    max_command_change = 800 # max deg/s change between commands
-    #omega_bounds = [-1200, 1200]
-    omega_bounds = [-300, 300]
 
-    environment = GymFCEnv(
-        omega_bounds,
-        max_command_change,
-        max_sim_time = max_sim_time, 
-        aircraft_config = args.sdf)
-    """
-
-    gym_id = "gymfc_ref_beta-v2"
     print ("====================================")
-    print ("Running ", gym_id)
+    print ("Running ", args.gym_id)
     print ("====================================")
-    environment = OpenAIGym(gym_id=gym_id)
+    environment = OpenAIGym(gym_id=args.gym_id)
 
     if args.agent is not None:
         with open(args.agent, 'r') as fp:
@@ -125,6 +115,12 @@ def main():
     print ("States = ", environment.states)
     print ("Actions = ", environment.actions)
 
+    # Force guassian distribution rather than beta
+    ac = environment.actions
+    ac.pop('min_value')
+    ac.pop('max_value')
+    print ("Ac=", ac)
+
     # Update the network every 'frequency' timesteps
     # using a batch of size 64 timesteps
     #
@@ -133,7 +129,7 @@ def main():
         spec=agent,
         kwargs=dict(
             states=environment.states,
-            actions=environment.actions,
+            actions=ac,
             network=network,
             states_preprocessing=preprocessing_config,
         )

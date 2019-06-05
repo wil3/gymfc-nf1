@@ -55,22 +55,41 @@ class TensorforcePolicy(Policy):
     def __init__(self, sess, action_low=None, action_high=None):
         self.action_low = action_low
         self.action_high = action_high
+        self.internals = np.zeros((1, 2, 32))
+
+
+
         super().__init__(action_low=action_low, action_high=action_high)
         graph = tf.get_default_graph()
         self.x1 = graph.get_tensor_by_name('ppo/state-state:0') 
         self.x2 = graph.get_tensor_by_name('ppo/deterministic:0')
         self.x3 = graph.get_tensor_by_name('ppo/independent:0')
-        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
+
+        # For Beta
+        #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
         #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
+
+        # For Gaussian
+        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/parameterize/Reshape:0')
+
+        # XXX From testing found out this should be initialized to all zeros,
+        # np.zeros((2, 32))
+        self.input_internals = graph.get_tensor_by_name('ppo/internal-internal_lstm0_state:0')
+        self.output_internals = graph.get_tensor_by_name('ppo/actions-and-internals/layered-network/apply/internal_lstm0/apply/stack:0')
         self.sess = sess
 
 
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
-        y_out = self.sess.run(self.y, feed_dict={self.x1:[state], self.x2:True, self.x3:True })
+        fetches = [self.y, self.output_internals]
+        y_out = self.sess.run(fetches, feed_dict={self.x1:[state], 
+                                                  self.x2:True,
+                                                 self.x3:True ,
+                                                 self.input_internals:self.internals})
 
         #print ("\tNN Output=", y_out)
         # XXX What is the output activation
-        output = y_out[0] #self._action_to_control_signal(y_out[0])
+        output = y_out[0][0] #self._action_to_control_signal(y_out[0])
+        self.internals = y_out[1][:]
         return output
 
 class BaselinesPolicy(Policy):
@@ -178,14 +197,14 @@ def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, env
                            ac, 
                            env.gym.imu_angular_velocity_rpy, 
                            env.gym.omega_target,
-                           env.gym.esc_motor_angular_velocity)
+                           env.gym.esc_motor_angular_velocity,
+                           dbg=env.gym.dbg)
 
             if done:
                 flight_log.save(ep_number, ob.shape[0])
                 flight_log.clear()
                 ep_number += 1
                 break
-    env.close()
 
 def realtime_env(rate, world, assets_dir):
     """ Use the simulator that is continuously executing"""
@@ -275,6 +294,8 @@ def evaluate(gym_id,
             raise e
 
 
+    if env:
+        env.close()
 
 
 class OndemandEvals:
@@ -405,7 +426,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
 
-    if args.sp:
+    if args.monitor:
+        e = OndemandEvals()
+        e.monitor(args.gym_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed, trainer=args.trainer)
+
+    elif args.sp:
         evaluate(args.gym_id, 
                  args.num_trials, 
                  args.seed, 
@@ -416,6 +441,12 @@ if __name__ == "__main__":
                  sp=args.sp, 
                  trainer=args.trainer)
     else:
-        e = OndemandEvals()
-        e.monitor(args.gym_id, args.num_trials, args.seed, args.log_dir, args.graph, args.render, args.max_timesteps, args.incbounds, args.fixed, trainer=args.trainer)
+        evaluate(args.gym_id, 
+                 args.num_trials, 
+                 args.seed, 
+                 args.log_dir, 
+                 args.graph, 
+                 False, 
+                 None, 
+                 trainer=args.trainer)
 
