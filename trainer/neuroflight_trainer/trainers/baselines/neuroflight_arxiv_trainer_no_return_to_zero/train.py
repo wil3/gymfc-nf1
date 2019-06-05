@@ -36,16 +36,16 @@ if __name__ == '__main__':
     schedule = "linear"
     #schedule = "constant"
     step_size = 1e-4
-    horizon = 500
+    horizon = 4000
     #horizon = 256 
     #batchsize = 32
-    batchsize = 32 
+    batchsize = 64
     #horizon = 512 
     #batchsize = 2048 
     epochs = 10
 
     #env_id = "gymfc_ramp_e-de-v1"
-    env_id = "gymfc_continuous_e-motor-v1"
+    env_id = "gymfc_step_e-de-v1"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
