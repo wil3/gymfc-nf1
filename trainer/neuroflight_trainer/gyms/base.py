@@ -1,0 +1,127 @@
+import math
+import numpy as np
+import gym
+from gym import spaces
+from gym.utils import seeding
+from gymfc.envs.fc_env import FlightControlEnv
+import time
+
+class BaseEnv(FlightControlEnv, gym.Env):
+    def __init__(self,  
+                 aircraft_config=None,
+                 action_bounds = [0, 1],
+                 max_sim_time = 30,
+                 num_inputs = 6
+                 ): 
+        """
+        Create a training environment in which the desired angular velcity is continuous.
+
+        After initializing this environment the agent should call seed() and then reset()
+        so the seed will be used for sampling the desired state
+        """
+
+        self.noise_sigma = 0
+        print ("AC Config=", aircraft_config)
+
+        #XXX This must be called here so the the variables get initialized
+        #self.seed()
+
+        self.action_bounds = action_bounds
+        self.np_random = None
+        self.dbg = {}
+        self.iteration = 0
+
+        self.max_sim_time = max_sim_time
+
+        # Used to keep track of the outputs so it can be used to 
+        # analyze the oscillations
+        self.output_history = []
+        self.output_history.append(np.zeros(4))
+        self.y = np.zeros(4)
+        self.last_omega_target = np.zeros(3)
+
+        super().__init__(aircraft_config=aircraft_config, verbose=False)
+
+        self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
+        #self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
+        self.action = self.action_space.low 
+        
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(num_inputs,), dtype=np.float32)
+
+        # Initialize to some random velocity
+        self.omega_target = np.zeros(3)
+
+        self.measured_error = np.zeros(3)
+        self.true_error = np.zeros(3)
+        self.last_measured_error = np.zeros(3)
+        self.last_true_error = np.zeros(3)
+        self.imu_angular_velocity_rpy = np.zeros(3)
+
+    def step(self, action):
+        self.action = action 
+        # XXX seed must be called to initialize the RNG which means
+        # this can't be set in the constructor
+        # Set it here if the user didn't call reset first.
+        #
+
+        if not self.np_random:
+            seed = int(time.time()* 1e6) 
+            self.seed(seed)
+
+        self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
+
+        self.output_history.append(self.y)
+        self.obs = self.step_sim(self.y)
+
+        self.true_error = self.omega_target - self.imu_angular_velocity_rpy
+        if self.noise_sigma != 0:
+            self.measured_error = self.true_error + self.np_random.normal(0, self.noise_sigma, size=3)
+        else:
+            self.measured_error = self.true_error
+
+        done = self.sim_time >= self.max_sim_time
+
+
+        reward = self.compute_reward()
+
+        self.command_generator()
+
+        # call after state is called
+        state = self.state()
+
+        self.last_measured_error = self.measured_error
+        self.last_true_error = self.true_error
+        self.iteration += 1
+
+        return state, reward, done, {}
+
+    def action_to_control_signal(self, action, action_low, action_high):
+        """ Action output is going to be the NN output which if 
+        from tanh will be [-1:1] and will need to be converted to [0:1]"""
+
+        y_low = 0
+        y_high = 1
+
+        ac = np.clip(action, action_low, action_high)
+        return ((y_high - y_low) * (ac - action_low) / (action_high - action_low)) + y_low
+
+    def reset(self):
+        self.dbg = {}
+        self.measured_error = np.zeros(3)
+        self.last_measured_error = np.zeros(3)
+        self.true_error = np.zeros(3)
+        self.last_true_error = np.zeros(3)
+        self.last_omega_target = np.zeros(3)
+        self.y = np.zeros(4)
+        self.omega_target = self.sample_target() 
+        self.output_history = []
+        self.output_history.append(np.zeros(4))
+        self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
+        self.iteration = 0
+        self.obs = super().reset()
+        return self.state()
+
+    def seed(self, seed=None):
+        self.np_random, seed = seeding.np_random(seed)
+        return [seed]
+
