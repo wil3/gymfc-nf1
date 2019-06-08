@@ -26,7 +26,7 @@ if __name__ == '__main__':
     print ("Storing results to ", training_dir)
 
     # Algorithm parameters
-    timesteps = 10e6
+    timesteps = 5e6
     # Uses time to init RNG
     seed = np.random.randint(0, 1e6)#int(time.time()* 1e6) 
     #flight_log_dir =  os.path.join(training_dir, "logs")
@@ -36,13 +36,15 @@ if __name__ == '__main__':
     schedule = "linear"
     #schedule = "constant"
     step_size = 1e-4
-    horizon = 4000
+    horizon = 1000 
+    #horizon = 1000
     #horizon = 256 
     #batchsize = 32
     batchsize = 64
     #horizon = 512 
     #batchsize = 2048 
     epochs = 10
+    gamma = 0.99
 
     #env_id = "gymfc_ramp_e-de-v1"
     env_id = "gymfc_step_e-de-v1"
@@ -65,6 +67,7 @@ if __name__ == '__main__':
         optim_stepsize = step_size, 
         horizon = horizon, 
         optim_batchsize = batchsize,
-        optim_epochs = epochs
+        optim_epochs = epochs,
+        gamma = gamma
         )
 

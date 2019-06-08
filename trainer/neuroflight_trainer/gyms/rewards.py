@@ -56,7 +56,8 @@ class RewardEnv(BaseEnv):
         #scaled_abs_e_rpy = np.minimum(np.abs(self.measured_error) / d, np.ones(3)) 
         self.es.append(scaled_abs_e_rpy)
 
-
+        last_two_outputs = self.output_history[-2:]
+        y_diff = np.abs(np.diff(last_two_outputs, axis=0))
 
         N = len(self.es)
         e = np.array(self.es)
@@ -116,20 +117,29 @@ class RewardEnv(BaseEnv):
             output = (1 - np.average(self.y)) * (1-ratio) 
 
         """
-        rel_time = (self.sim_time-self.command_start_time) 
-        alpha = rel_time 
-        beta = rel_time
+
+
+        step_time = (self.sim_time-self.command_start_time) 
+        e_coef = 1# * step_time 
+        y_coef = 5 * step_time
+        if (self.omega_target == np.zeros(3)).all():
+            y_coef = 10000 # * step_time
         scale = self.max_rate
+        oversaturation_coef = 1000
+        y_delta_coef = 1 * step_time
         r = [
             #scale * -ave_mse,
             #scale * -ave_itae,
             #scale * -ave_iae,
             #scale * -ave_ise,
             #scale * -ave_itse,
-            -alpha * np.sum(np.power(self.true_error, 2)),
-            -beta * np.average(self.y)
+            #-e_coef * np.sum(np.power(self.true_error, 2)),
+            -e_coef * np.sum(np.abs(self.true_error)),
+            -y_coef * np.average(np.minimum(self.esc_motor_angular_velocity/self.max_rpm, np.ones(4))),
+            -oversaturation_coef * np.sum(self.oversaturation()),
+            -y_delta_coef * np.sum(y_diff)
         ]
-        #self.dbg = {"r": r}
+        self.dbg = {"r": r}
         #print ("T=", self.sim_time, " R=", r)
         return  np.sum(r) 
 
@@ -149,6 +159,10 @@ class RewardEnv(BaseEnv):
             -np.sum(np.power(self.true_error, 2)),
             -beta * np.average(self.y)
         ])
+
+    def oversaturation(self):
+        """ Return amount over 1 """
+        return np.maximum(np.abs(self.action) - np.ones(4), np.zeros(4))
 
     def overshoot(self):
         overshot = ((np.abs(self.imu_angular_velocity_rpy) > (np.abs(self.omega_target)) ) &
