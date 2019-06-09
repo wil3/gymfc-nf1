@@ -123,7 +123,7 @@ class RewardEnv(BaseEnv):
         e_coef = 1# * step_time 
         y_coef = 5 * step_time
         if (self.omega_target == np.zeros(3)).all():
-            y_coef = 10000 # * step_time
+            y_coef = 20000 # * step_time
         scale = self.max_rate
         oversaturation_coef = 1000
         y_delta_coef = 1 * step_time
