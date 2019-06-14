@@ -19,8 +19,6 @@ class RewardEnv(BaseEnv):
             num_inputs = num_inputs,
             max_sim_time = max_sim_time
         )
-        self.ts = [] #Track times
-        self.es = [] #Track errors
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
 
@@ -48,6 +46,12 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
+        oversaturation_coef = 1000**2
+        return np.sum([
+            -np.sum(self.true_error**2),
+            -oversaturation_coef * np.sum(self.oversaturation()),
+        ])
+    def compute_reward2(self):
         self.ts.append(self.sim_time-self.command_start_time)
         #XXX Have this scaled to the current omega
         #scaled_abs_e_rpy = np.minimum(np.abs(self.true_error) / np.array([self.max_rate] * 3), np.ones(3)) 
@@ -58,6 +62,7 @@ class RewardEnv(BaseEnv):
 
         last_two_outputs = self.output_history[-2:]
         y_diff = np.abs(np.diff(last_two_outputs, axis=0))
+        thr_diff = np.abs(self.throttle[0] - self.last_throttle[0])
 
         N = len(self.es)
         e = np.array(self.es)
@@ -119,27 +124,43 @@ class RewardEnv(BaseEnv):
         """
 
 
-        step_time = (self.sim_time-self.command_start_time) 
-        e_coef = 1# * step_time 
-        y_coef = 5 * step_time
+        min_rise_time = 0.3
+        rise_steps = min_rise_time//self.stepsize
+        step_time =  (self.sim_time-self.command_start_time) 
+        if step_time < min_rise_time:
+            time_scale = step_time/min_rise_time
+        else:
+            time_scale = 1
+
+        time_scale = 1
+        e_coef = 1 * time_scale
+        y_coef = 50**2 * 3 * time_scale
         if (self.omega_target == np.zeros(3)).all():
-            y_coef = 20000 # * step_time
-        scale = self.max_rate
-        oversaturation_coef = 1000
-        y_delta_coef = 1 * step_time
-        r = [
+            y_coef = self.max_rate**2  * time_scale
+            #y_coef = 100**2  * time_scale
+
+        y_delta_coef = 10**2 * time_scale
+
+
+        oversaturation_coef = 1000**2
+        #T_coef = 10**2 
+        r = np.array([
             #scale * -ave_mse,
             #scale * -ave_itae,
             #scale * -ave_iae,
             #scale * -ave_ise,
             #scale * -ave_itse,
-            #-e_coef * np.sum(np.power(self.true_error, 2)),
-            -e_coef * np.sum(np.abs(self.true_error)),
-            -y_coef * np.average(np.minimum(self.esc_motor_angular_velocity/self.max_rpm, np.ones(4))),
+            -e_coef * np.sum(self.true_error**2),
+            #-e_coef * np.sum(np.abs(self.true_error)),
+            #T_coef * (1 - self.throttle[0]),
+        
+            #-y_coef * np.average(self.y),
+            #-y_coef * np.average(np.minimum(self.esc_motor_angular_velocity/self.max_rpm, np.ones(4))),
             -oversaturation_coef * np.sum(self.oversaturation()),
-            -y_delta_coef * np.sum(y_diff)
-        ]
-        self.dbg = {"r": r}
+            #-y_delta_coef * np.sum(y_diff), # Max -1
+           # -thr_diff
+        ])
+        #self.dbg = {"r": r, "throttle": self.throttle[0]}
         #print ("T=", self.sim_time, " R=", r)
         return  np.sum(r) 
 
@@ -161,7 +182,7 @@ class RewardEnv(BaseEnv):
         ])
 
     def oversaturation(self):
-        """ Return amount over 1 """
+        """ Return amount over 1 output by the NN/agent"""
         return np.maximum(np.abs(self.action) - np.ones(4), np.zeros(4))
 
     def overshoot(self):
@@ -170,8 +191,6 @@ class RewardEnv(BaseEnv):
         return overshot
 
     def reset(self):
-        self.ts = [] #Track times
-        self.es = [] #Track errors
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
         return super().reset()

@@ -23,13 +23,14 @@ class StepEnv(RewardEnv):
             max_sim_time = max_sim_time
         )
 
+        # what is the min required to fight gravity?
         self.max_rate = max_rate
         self.step_width = width
         self.rising = True
         self.command_start_time = 0
         self.ts = [] #Track times
         self.es = [] #Track errors
-
+        self.outputs = []
 
     def step(self, action):
         # begin with a non-zero step
@@ -42,16 +43,35 @@ class StepEnv(RewardEnv):
     def command_generator(self):
         if self.sim_time > self.step_width and self.rising: 
             self.omega_target = np.zeros(3)
+            #self.omega_target = self.sample_target()
             self.command_start_time = self.step_width
             self.rising = False
             self.ts = [] #Track times
             self.es = [] #Track errors
+
+
+    """
+    def compute_reward(self):
+        self.outputs.append(self.y)
+        r1 = 0
+        if ((self.sim_time > self.step_width and self.rising) or  
+                (self.sim_time >= self.max_sim_time)):
+            r1 = np.sum(self.outputs)
+            print ("T=", self.sim_time, " r=", r1)
+            self.outputs = []
+
+        r = super().compute_reward()
+
+        return r - r1
+    """
 
     def reset(self):
         self.rising = True
         self.command_start_time = 0
         self.ts = [] #Track times
         self.es = [] #Track errors
+        self.outputs = []
+        self.omega_target = self.sample_target() 
         return super().reset()
 
     def sample_target(self):
@@ -60,7 +80,11 @@ class StepEnv(RewardEnv):
             seed = int(time.time()* 1e6) 
             self.seed(seed)
         # Beta is [0-1] convert to [-1, 1] then scale by max rate 
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)
+        mask = np.zeros(3)
+        mask[self.np_random.randint(0, 3)] = 1
+
+        
+        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
 
 
 class StepErrDeltaErrEnv(StepEnv):

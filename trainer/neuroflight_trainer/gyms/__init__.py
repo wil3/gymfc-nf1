@@ -100,6 +100,14 @@ register(
     }
 )
 register(
+    id="gymfc_iter_e-de-v1",
+    entry_point='neuroflight_trainer.gyms.iter:IterativeErrDeltaErrEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
     id="gymfc_step_e-de-rpm-v1",
     entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErMotorEnv',
     kwargs={
