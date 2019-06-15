@@ -117,8 +117,8 @@ def main():
 
     # Force guassian distribution rather than beta
     ac = environment.actions
-    ac.pop('min_value')
-    ac.pop('max_value')
+    #ac.pop('min_value')
+    #ac.pop('max_value')
     print ("Ac=", ac)
 
     # Update the network every 'frequency' timesteps

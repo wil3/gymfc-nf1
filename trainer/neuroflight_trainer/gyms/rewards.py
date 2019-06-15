@@ -11,13 +11,15 @@ class RewardEnv(BaseEnv):
                  aircraft_config=None,
                  action_bounds = [0, 1],
                  num_inputs = 6,
-                 max_sim_time = 30
+                 max_sim_time = 30,
+                state_fn = None
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
             num_inputs = num_inputs,
-            max_sim_time = max_sim_time
+            max_sim_time = max_sim_time,
+            state_fn = state_fn
         )
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])

@@ -55,10 +55,15 @@ class FlightLog:
         record = state.tolist() + [reward] + action.tolist() + actual.tolist() + target.tolist() + motor_velocity.tolist()
         if dbg:
             for key, val in dbg.items():
-                record += val
-                if not ("{}-0".format(key) in self.debug_labels):
-                    for i in range(len(val)):
-                        self.debug_labels.append("{}-{}".format(key, i))
+                if type(val) == np.ndarray:
+                    record += val.tolist()
+                    if not ("dbg-{}-0".format(key) in self.debug_labels):
+                        for i in range(len(val)):
+                            self.debug_labels.append("dbg-{}-{}".format(key, i))
+                else:
+                    record += [val]
+                    if not "dbg-" + key in self.debug_labels:
+                        self.debug_labels.append("dbg-" + key)
 
         #record = np.concatenate([[state], [reward], [action], [target]])
 

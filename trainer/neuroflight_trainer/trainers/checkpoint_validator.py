@@ -67,29 +67,31 @@ class TensorforcePolicy(Policy):
 
         # For Beta
         #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/add_1:0')
-        #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
+        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/sample/motor_output:0')
 
         # For Gaussian
-        self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/parameterize/Reshape:0')
+        #self.y = graph.get_tensor_by_name('ppo/actions-and-internals/action/parameterize/Reshape:0')
 
         # XXX From testing found out this should be initialized to all zeros,
         # np.zeros((2, 32))
-        self.input_internals = graph.get_tensor_by_name('ppo/internal-internal_lstm0_state:0')
-        self.output_internals = graph.get_tensor_by_name('ppo/actions-and-internals/layered-network/apply/internal_lstm0/apply/stack:0')
+        #self.input_internals = graph.get_tensor_by_name('ppo/internal-internal_lstm0_state:0')
+        #self.output_internals = graph.get_tensor_by_name('ppo/actions-and-internals/layered-network/apply/internal_lstm0/apply/stack:0')
         self.sess = sess
 
 
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
-        fetches = [self.y, self.output_internals]
-        y_out = self.sess.run(fetches, feed_dict={self.x1:[state], 
+        #fetches = [self.y, self.output_internals]
+        y_out = self.sess.run(self.y, feed_dict={self.x1:[state], 
                                                   self.x2:True,
-                                                 self.x3:True ,
-                                                 self.input_internals:self.internals})
+                                                 self.x3:True 
+                                                 })
+                                                 #self.input_internals:self.internals})
 
         #print ("\tNN Output=", y_out)
         # XXX What is the output activation
-        output = y_out[0][0] #self._action_to_control_signal(y_out[0])
-        self.internals = y_out[1][:]
+        #output = y_out[0][0] #self._action_to_control_signal(y_out[0])
+        output = y_out[0] #self._action_to_control_signal(y_out[0])
+        #self.internals = y_out[1][:]
         return output
 
 class BaselinesPolicy(Policy):

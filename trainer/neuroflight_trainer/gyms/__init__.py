@@ -1,4 +1,5 @@
 from gym.envs.registration import register
+from neuroflight_trainer.gyms.states import *
 
 """
 default_kwargs = {
@@ -94,8 +95,18 @@ register(
     id="gymfc_step_e-de-v1",
     entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErrEnv',
     kwargs={
-        "max_rate": 800,
+        "max_rate": 1200,
         "action_bounds":[-1, 1],
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_step_e-q-v1",
+    entry_point='neuroflight_trainer.gyms.step:StepEnv',
+    kwargs={
+        "max_rate": 1200,
+        "action_bounds":[-1, 1],
+        "state_fn": state_error_quat,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
@@ -104,6 +115,15 @@ register(
     entry_point='neuroflight_trainer.gyms.iter:IterativeErrDeltaErrEnv',
     kwargs={
         "action_bounds":[-1, 1],
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_iter_e-q-v1",
+    entry_point='neuroflight_trainer.gyms.iter:IterativeEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "state_fn": state_error_quat,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )

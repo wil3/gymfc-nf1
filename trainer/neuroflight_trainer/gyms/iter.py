@@ -14,13 +14,15 @@ class IterativeEnv(RewardEnv):
                  envelope_step = 100, # Could do this smarter/faster decreasing the step but then need to make some assumptions
                  aircraft_config=None,
                  action_bounds = [-1, 1],
-                 num_inputs = 6
+                 num_inputs = 6,
+                 state_fn = None
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
             num_inputs = num_inputs,
-            max_sim_time = 60
+            max_sim_time = 60,
+            state_fn = state_fn
         )
 
         self.envelop_count = 1
@@ -31,7 +33,7 @@ class IterativeEnv(RewardEnv):
         self.in_band_step_counter = 0
         self.in_band_step_goal = 0.5/self.stepsize
 
-        self.band_step = 0.01
+        self.band_step = 0.05
         self.current_band = 1
 
         self.num_commands = 1
@@ -44,25 +46,25 @@ class IterativeEnv(RewardEnv):
 
         self.omega_target = []
 
+        self.min_threshold =  3
+
     def print_stats(self):
         if self.iteration % 10000 == 0:
-            print ("Step={} Max Rate={} Target={} Band={} Commands Issued={} Current Max Steps={} Curr Error={}".format(
+            print ("Step={} Max Rate={} Target={} Band={} Current Max Steps={} Curr Error={}".format(
                 self.iteration, 
                 self.max_rate,
                 self.omega_target,
                 self.threshold,
-                self.num_commands, 
                 self.max_steps,
             self.true_error))
 
     def step(self, action):
 
-        min_threshold = self.noise_sigma + 3
 
         # Initialize
         if len(self.omega_target) == 0:
             self.omega_target = self.sample_target()
-            self.threshold = max(np.linalg.norm(self.omega_target) * self.current_band, min_threshold)
+            self.threshold = max(np.linalg.norm(self.omega_target) * self.current_band, self.min_threshold)
 
         state, reward, done, dbg = super().step(action)
 
@@ -82,7 +84,7 @@ class IterativeEnv(RewardEnv):
             y_coef = 1/1e4
             max_diff = 0.1
             # Make this outa 1000, Max possible value is 1e3^2
-            y_diff_normalized = (10e3 * max(max_diff - np.max(y_diff), 0)) ** 2
+            #y_diff_normalized = (10e3 * max(max_diff - np.max(y_diff), 0)) ** 2
             # Max possible value is 1e3 ^ 2
             y_normalized = (1e3 * (1 - np.max(self.y))) ** 2
             reward += np.sum([
@@ -101,30 +103,21 @@ class IterativeEnv(RewardEnv):
         # If we are in the band for the required number of steps
         # then end the episode, we win
         fail_count = 200e3
-        if  self.in_band_step_counter >= self.in_band_step_goal or self.command_step_count >= fail_count:
-            # We only expand the envelop after we've minimized the errorband signitificantly
+        if  self.in_band_step_counter >= self.in_band_step_goal:
+            done = True
             if self.current_band <= 0.01:
                 self.max_rate += self.envelope_step
                 self.envelop_count += 1
                 # Reset band
                 self.current_band = 1/self.envelop_count**2 
-                print("Increasing envelope!")
-            else:
-
-                if self.command_step_count >= fail_count:
-                    print ("Failed to achieve set point, resampling command :-(")
-                else:
-                    print (self.iteration," Finished in band ", self.current_band )
-                    self.current_band -= self.band_step
-
-            self.omega_target = self.sample_target()
-            self.threshold = max(np.linalg.norm(self.omega_target) * self.current_band, min_threshold)
-
-            self.max_steps = 0
-            self.command_step_count = 0
-            self.in_band_step_counter = 0
-            self.num_commands += 1
+                print("{} Increasing envelope! Next band {}".format(self.iteration, self.current_band))
+            else: # Keep decing band
+                self.current_band -= self.band_step
+                print ("{} Finished in band, Next band {} ".format(self.iteration, self.current_band) )
+        elif self.command_step_count >= fail_count:
             done = True
+            # We only expand the envelop after we've minimized the errorband signitificantly
+            print ("{} Failed to achieve set point, resampling command :-(".format(self.iteration))
 
         self.max_steps = max(self.max_steps, self.in_band_step_counter)
         self.print_stats()
@@ -137,6 +130,13 @@ class IterativeEnv(RewardEnv):
     def reset(self):
         self.in_band_step_counter = 0
         self.last_y = np.zeros(4)
+
+        self.max_steps = 0
+        self.command_step_count = 0
+        self.in_band_step_counter = 0
+
+        self.omega_target = self.sample_target()
+        self.threshold = max(np.linalg.norm(self.omega_target) * self.current_band, self.min_threshold)
         return super().reset()
 
     def sample_target(self):
@@ -167,3 +167,25 @@ class IterativeErrDeltaErrEnv(IterativeEnv):
         last_err_rad = np.array(list(map(math.radians, self.last_measured_error)))
         error_delta = (err_rad - last_err_rad)
         return np.concatenate([err_rad, error_delta]) 
+
+class IterativeErrQuatEnv(IterativeEnv):
+    def __init__(self,  
+                 aircraft_config=None,
+                 action_bounds = [-1, 1],
+                 num_inputs = 6
+                 ): 
+
+        super().__init__(
+                 aircraft_config=aircraft_config,
+                 action_bounds = action_bounds,
+                num_inputs = num_inputs
+        )
+
+    def state(self):
+        """ Get the current state 
+        """
+        err_rad = np.array(list(map(math.radians, self.measured_error))) / math.radians(1000)
+        last_err_rad = np.array(list(map(math.radians, self.last_measured_error)))
+        error_delta = (err_rad - last_err_rad)
+        q = self.imu_orientation_quat
+        return np.concatenate([err_rad, q]) 
