@@ -146,7 +146,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)
         self.obs = super().reset()
-        return self.state()
+        return self.state_fn(self)
 
     def seed(self, seed=None):
         self.np_random, seed = seeding.np_random(seed)

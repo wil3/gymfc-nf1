@@ -107,6 +107,7 @@ register(
         "max_rate": 1200,
         "action_bounds":[-1, 1],
         "state_fn": state_error_quat,
+        "num_inputs":7,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
@@ -124,6 +125,7 @@ register(
     kwargs={
         "action_bounds":[-1, 1],
         "state_fn": state_error_quat,
+        "num_inputs":7,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
