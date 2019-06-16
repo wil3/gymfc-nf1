@@ -41,6 +41,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.output_history = []
         self.output_history.append(np.zeros(4))
         self.y = np.zeros(4)
+        self.last_y = np.zeros(4)
         self.last_omega_target = np.zeros(3)
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
@@ -118,6 +119,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.iteration += 1
 
 
+        self.last_y = self.y.copy()
         return state, reward, done, {}
 
     def action_to_control_signal(self, action, action_low, action_high):
@@ -138,6 +140,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.last_true_error = np.zeros(3)
         self.last_omega_target = np.zeros(3)
         self.y = np.zeros(4)
+        self.last_y = np.zeros(4)
         #self.omega_target = self.sample_target() 
         self.output_history = []
         self.output_history.append(np.zeros(4))

@@ -33,10 +33,10 @@ if __name__ == '__main__':
     ckpt_dir = os.path.join(training_dir, "checkpoints")
     render = False
     ckpt_freq = 100000
-    #schedule = "linear"
-    schedule = "constant"
-    #step_size = 1e-4
-    step_size = 5.7e-5
+    schedule = "linear"
+    #schedule = "constant"
+    step_size = 1e-4
+    #step_size = 5.7e-5
     #horizon = 500 
     horizon = 1000
     #horizon = 256 
@@ -49,9 +49,9 @@ if __name__ == '__main__':
 
     #env_id = "gymfc_ramp_e-de-v1"
     #env_id = "gymfc_step_e-de-v1"
-    #env_id = "gymfc_continuous_e-de-v1"
+    env_id = "gymfc_continuous_e-de-v1"
     #env_id = "gymfc_iter_e-de-v1"
-    env_id = "gymfc_iter_e-q-v1"
+    #env_id = "gymfc_iter_e-q-v1"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")

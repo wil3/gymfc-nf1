@@ -78,6 +78,7 @@ class FlightLog:
             header +=","
             header += ",".join(self.debug_labels)
 
+        index = len([name for name in os.listdir(self.save_dir) if os.path.isfile(os.path.join(self.save_dir, name))])
         data = np.array(self.log)
         filename =  "trial-{}.csv".format(index)
         filepath = os.path.join(self.save_dir, filename)

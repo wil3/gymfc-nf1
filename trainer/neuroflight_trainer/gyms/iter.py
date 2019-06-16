@@ -39,7 +39,6 @@ class IterativeEnv(RewardEnv):
         self.num_commands = 1
         self.max_steps = 0
 
-        self.last_y = np.zeros(4)
         self.threshold = 0
 
         self.command_step_count = 0
@@ -103,8 +102,6 @@ class IterativeEnv(RewardEnv):
             self.in_band_step_counter = 0
 
         
-        y_diff = np.abs(self.y - self.last_y)
-        reward -= 100 * np.max(y_diff)
         self.command_step_count += 1
 
 
@@ -124,7 +121,6 @@ class IterativeEnv(RewardEnv):
 
         self.max_steps = max(self.max_steps, self.in_band_step_counter)
         self.print_stats()
-        self.last_y = self.y.copy()
         return state, reward, done, dbg
 
     def command_generator(self):
@@ -132,7 +128,6 @@ class IterativeEnv(RewardEnv):
 
     def reset(self):
         self.in_band_step_counter = 0
-        self.last_y = np.zeros(4)
 
         self.max_steps = 0
         self.command_step_count = 0

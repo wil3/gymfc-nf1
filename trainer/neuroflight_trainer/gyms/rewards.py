@@ -48,10 +48,17 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
+
         oversaturation_coef = 1000**2
+        y_diff = np.abs(self.y - self.last_y)
+        y_coef = 1e3
+        y_diff_coef = 10e3
+        
         return np.sum([
             -np.sum(self.true_error**2),
             -oversaturation_coef * np.sum(self.oversaturation()),
+            -y_diff_coef * np.max(y_diff),
+            -y_coef * np.max(self.y),
         ])
     def compute_reward2(self):
         self.ts.append(self.sim_time-self.command_start_time)
@@ -196,3 +203,35 @@ class RewardEnv(BaseEnv):
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
         return super().reset()
+
+    def oscillation_u_penalty(self):
+        signal = np.array(self.step_u)# * 1000.0
+        m1 = signal[:,0]
+        m2 = signal[:,1]
+        m3 = signal[:,2]
+        m4 = signal[:,3]
+
+
+
+        N = len(m1) 
+        T = self.stepsize
+        penalty = 0
+        for m in [m1, m2, m3, m4]:
+            f = np.linspace(0, 1 / T, N)[:N // 2]
+            fft = np.fft.fft(m)
+            amp = np.abs(fft)[:N // 2] * 1 / N
+            prod = f * amp
+            i = np.argmax(prod)
+            #print (" Motor f=", f[i], " A=", amp[i])
+
+            #Penalize for any freq greater than cuttoff
+            f_cutoff = 1
+            index = 0
+            for i in range(len(f)):
+                if f[i] > f_cutoff:
+                    index = i
+                    break
+            penalty += np.sum(prod[index:])
+        return -penalty
+
+

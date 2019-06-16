@@ -147,11 +147,24 @@ register(
 )
 register(
     id="gymfc_continuous_e-de-v1",
-    entry_point='neuroflight_trainer.gyms.continuous:ContinuousErrDeltaErrEnv',
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
     kwargs={
         "action_bounds":[-1, 1],
         "max_rate":800,
-        "pulse_width": 1,
+        "pulse_width": 2,
+        "state_fn": state_error_deltaerror,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_continuous_e-q-v1",
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
+    kwargs={
+        "action_bounds":[-1, 1],
+        "max_rate":500,
+        "pulse_width": 2,
+        "state_fn": state_error_quat,
+        "num_inputs":7,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )

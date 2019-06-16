@@ -336,7 +336,8 @@ class TaskPlotter:
                   rewards,
                   actions,
                   motor_velocity,
-                  throttle = throttle
+                  throttle = throttle,
+                             desired_rpy = desired_rpy
                  )
             #self.damping_ratio(ax, actual_rpy, desired_rpy)
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
@@ -780,6 +781,7 @@ class TaskPlotter:
                   motor_velocity,
                   dbg = None,
                   throttle = [],
+                  desired_rpy = []
                   ):
         """
         Args:
@@ -864,6 +866,24 @@ class TaskPlotter:
             ax[subplot_index].plot(t, m2, label="{} M3".format(self.labels[i]), linestyle="-.", color=color, alpha=alpha)#, color=motorcolor[i][2],)
             ax[subplot_index].plot(t, m3, label="{} M4".format(self.labels[i]), linestyle='--', color=color, alpha=alpha)#color=motorcolor[i][3],
             ax[subplot_index].legend( loc='upper right', ncol=4)
+
+            """
+            command_times = self.slice_flight(desired_rpy)
+            offset = 1750
+            for i in range(len(command_times)):
+                if i < len(command_times) - 1:
+                    start = command_times[i]
+                    end = command_times[i+1] + 1
+
+                    xx = np.linspace(start + offset,end, 10000)
+                    ts = t[start+offset:end]
+                    coef = np.polyfit(ts, m0[start+offset:end], 50)
+                    print ("t=", start , ", ", coef)
+                    p = np.poly1d(coef)
+                    ax[subplot_index].plot(xx, p(xx), 'r',linewidth=2, linestyle=':')       
+            """
+
+
 
             subplot_index += 1
 
