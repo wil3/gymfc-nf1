@@ -56,7 +56,7 @@ class RewardEnv(BaseEnv):
         
         y_min_reward = 0
         if np.linalg.norm(self.true_error) <= max(np.linalg.norm(self.omega_target) * 0.1, np.linalg.norm([10]*3)):
-            y_normalized = (1e3 * (1 - np.max(self.y))) ** 2
+            y_min_reward = (1e3 * (1 - np.max(self.y))) ** 2
 
         return np.sum([
             y_min_reward,
