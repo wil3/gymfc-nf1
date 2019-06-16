@@ -37,6 +37,7 @@ class ContinuousEnv(RewardEnv):
             self.target_reached = np.array([False, False, False])
             self.ts = [] #Track times
             self.es = [] #Track errors
+            self.command_ys = []
 
     def compute_reward(self):
         # Specific reward for continuous environment
@@ -52,14 +53,18 @@ class ContinuousEnv(RewardEnv):
             # reset
             self.step_max_y = np.zeros(4)
             self.step_min_y = np.ones(4) 
+        #print ("T=", step_time, " Y=", self.y, " Min=", self.step_min_y, " Max=", self.step_max_y)
 
         # Start of next pulse so add reward
         if self.sim_time > self.next_pulse_time:
             a = np.max(self.step_max_y - self.step_min_y)
             # Scale by num steps
             a_penalty = (self.pulse_width/self.stepsize) * (1000 * a) ** 2
-            print ("{} Step over A={} R=".format(self.sim_time, a, a_penalty))
-            r -= a_penalty
+            #print ("{} Step over A={} R={}".format(step_time, a, a_penalty))
+            waves = self.oscillation_u_penalty()
+            #print (self.sim_time, " r=", waves)
+            r -= waves**2
+            #r -= a_penalty
         return r 
     def step(self, action):
         # begin with a non-zero step

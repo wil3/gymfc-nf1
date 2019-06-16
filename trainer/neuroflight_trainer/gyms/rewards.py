@@ -54,11 +54,16 @@ class RewardEnv(BaseEnv):
         y_coef = 1e3
         y_diff_coef = 10e3
         
+        y_min_reward = 0
+        if np.linalg.norm(self.true_error) <= max(np.linalg.norm(self.omega_target) * 0.1, np.linalg.norm([10]*3)):
+            y_normalized = (1e3 * (1 - np.max(self.y))) ** 2
+
         return np.sum([
+            y_min_reward,
             -np.sum(self.true_error**2),
             -oversaturation_coef * np.sum(self.oversaturation()),
-            -y_diff_coef * np.max(y_diff),
-            -y_coef * np.max(self.y),
+            #-y_diff_coef * np.max(y_diff),
+            #-y_coef * np.max(self.y),
         ])
     def compute_reward2(self):
         self.ts.append(self.sim_time-self.command_start_time)
@@ -205,13 +210,11 @@ class RewardEnv(BaseEnv):
         return super().reset()
 
     def oscillation_u_penalty(self):
-        signal = np.array(self.step_u)# * 1000.0
+        signal = np.array(self.command_ys)# * 1000.0
         m1 = signal[:,0]
         m2 = signal[:,1]
         m3 = signal[:,2]
         m4 = signal[:,3]
-
-
 
         N = len(m1) 
         T = self.stepsize
@@ -221,6 +224,7 @@ class RewardEnv(BaseEnv):
             fft = np.fft.fft(m)
             amp = np.abs(fft)[:N // 2] * 1 / N
             prod = f * amp
+            """
             i = np.argmax(prod)
             #print (" Motor f=", f[i], " A=", amp[i])
 
@@ -231,7 +235,8 @@ class RewardEnv(BaseEnv):
                 if f[i] > f_cutoff:
                     index = i
                     break
-            penalty += np.sum(prod[index:])
+            """
+            penalty += np.sum(prod)
         return -penalty
 
 

@@ -40,6 +40,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         # analyze the oscillations
         self.output_history = []
         self.output_history.append(np.zeros(4))
+        self.command_ys = []
         self.y = np.zeros(4)
         self.last_y = np.zeros(4)
         self.last_omega_target = np.zeros(3)
@@ -95,6 +96,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         y = np.minimum(min_throttle + self.y, np.ones(4))
 
         #self.output_history.append(self.y)
+        self.command_ys.append(self.y)
         self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
@@ -144,6 +146,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         #self.omega_target = self.sample_target() 
         self.output_history = []
         self.output_history.append(np.zeros(4))
+        self.command_ys = []
         #self.iteration = 0
 
         self.throttle = np.zeros(4)
