@@ -11,7 +11,7 @@ class ContinuousEnv(RewardEnv):
     def __init__(self,  
                  max_rate = 800, 
                  pulse_width = 2,
-                 max_sim_time = 30,
+                 max_sim_time = 60,
                  aircraft_config=None,
                  action_bounds = [-1, 1],
                  num_inputs = 6,
@@ -59,11 +59,11 @@ class ContinuousEnv(RewardEnv):
         if self.sim_time > self.next_pulse_time:
             a = np.max(self.step_max_y - self.step_min_y)
             # Scale by num steps
-            a_penalty = (self.pulse_width/self.stepsize) * (1000 * a) ** 2
+            a_penalty = (1000 * a) ** 2
             #print ("{} Step over A={} R={}".format(step_time, a, a_penalty))
             waves = self.oscillation_u_penalty()
             #print (self.sim_time, " r=", waves)
-            r -= waves**2
+            #r -= waves**2
             #r -= a_penalty
         return r 
     def step(self, action):

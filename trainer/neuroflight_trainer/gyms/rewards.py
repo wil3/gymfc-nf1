@@ -12,6 +12,7 @@ class RewardEnv(BaseEnv):
                  action_bounds = [0, 1],
                  num_inputs = 6,
                  max_sim_time = 30,
+                 max_training_steps = 10e6,
                 state_fn = None
                  ): 
         super().__init__(
@@ -21,6 +22,7 @@ class RewardEnv(BaseEnv):
             max_sim_time = max_sim_time,
             state_fn = state_fn
         )
+        self.max_training_steps = max_training_steps
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
 
@@ -49,20 +51,29 @@ class RewardEnv(BaseEnv):
 
     def compute_reward(self):
 
+        step_time =  (self.sim_time-self.command_start_time) 
+        decay = 1 - self.iteration/self.max_training_steps
+        max_percent_threhold = 0.1
+        static_threshold = max(10 * decay, 1)
+        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
+
         oversaturation_coef = 1000**2
         y_diff = np.abs(self.y - self.last_y)
         y_coef = 1e3
-        y_diff_coef = 10e3
+        y_diff_coef = 1
         
         y_min_reward = 0
-        if np.linalg.norm(self.true_error) <= max(np.linalg.norm(self.omega_target) * 0.1, np.linalg.norm([10]*3)):
+        if np.linalg.norm(self.true_error) <= threshold:
             y_min_reward = (1e3 * (1 - np.max(self.y))) ** 2
-
+        oscil = -y_diff_coef * (1e3 * np.max(y_diff)) ** 2
+        
+        #print ("t=", self.sim_time, " r=", oscil, " diff=", y_diff)
         return np.sum([
             y_min_reward,
+            #-np.sum(self.true_error**2) * step_time,
             -np.sum(self.true_error**2),
             -oversaturation_coef * np.sum(self.oversaturation()),
-            #-y_diff_coef * np.max(y_diff),
+            #oscil,
             #-y_coef * np.max(self.y),
         ])
     def compute_reward2(self):

@@ -92,10 +92,11 @@ register(
 )
 
 register(
-    id="gymfc_step_e-de-v1",
-    entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErrEnv',
+    id="gymfc_step_e_de-v1",
+    entry_point='neuroflight_trainer.gyms.step:StepEnv',
     kwargs={
         "max_rate": 1200,
+        "state_fn": state_error_deltaerror,
         "action_bounds":[-1, 1],
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
