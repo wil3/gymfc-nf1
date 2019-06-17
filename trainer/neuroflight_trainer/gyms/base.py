@@ -97,7 +97,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
 
         #self.output_history.append(self.y)
         self.command_ys.append(self.y)
-        self.obs = self.step_sim(y)
+        self.obs = self.step_sim(self.y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
         if self.noise_sigma != 0:

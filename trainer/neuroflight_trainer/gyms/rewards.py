@@ -60,14 +60,14 @@ class RewardEnv(BaseEnv):
         oversaturation_coef = 1000**2
         y_diff = np.abs(self.y - self.last_y)
         y_coef = 1e3
-        y_diff_coef = 1
+        y_diff_coef = step_time/10
         
         y_min_reward = 0
 
         #if np.linalg.norm(self.true_error) <= threshold:
         #    y_min_reward = (1e3 * (1 - np.max(self.y))) ** 2
 
-        oscil = -y_diff_coef * (1e3 * np.max(y_diff)) ** 3
+        oscil = -y_diff_coef * ((1e4 * np.max(y_diff)) ** 2)
         
         #print ("t=", self.sim_time, " r=", oscil, " diff=", y_diff)
         return np.sum([

@@ -503,8 +503,8 @@ class TaskPlotter:
     def plot_progress(self):
 
         #f, ax = plt.subplots(dbg.shape[1], sharex=True, sharey=False)
-        data_indices = [0,1,2,3,4]
-        ylabels = ["Error Sum", "Output Sum", "Rate Oscillations", "Output Oscillations", "Rewards" ]
+        data_indices = [0,1,2,3]
+        ylabels = ["Error Sum", "Output Sum", "Y Delta", "Rewards" ]
 
         num_subplots = len(data_indices)
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
@@ -686,7 +686,10 @@ class TaskPlotter:
         print ("\tAverage Rate Oscillation=", ave_rate_oscillations)
         print ("\tAverage Motor Output Oscillation=", ave_output_oscillations)
 
-        return [np.average(error), np.average(action_total), ave_rate_oscillations, ave_output_oscillations]
+        y_diff = np.average(np.abs(np.diff(actions, axis=0)))
+        print ("\tAverage Y delta=", y_diff)
+
+        return [np.average(error), np.average(action_total), y_diff]
 
     def slice_flight(self,  desired_rpy):
         """
