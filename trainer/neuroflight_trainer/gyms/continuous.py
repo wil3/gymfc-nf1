@@ -29,6 +29,10 @@ class ContinuousEnv(RewardEnv):
         self.first_step = True
         self.next_pulse_time = pulse_width
 
+        self.step_max_y = np.zeros(4)
+        self.step_min_y = np.ones(4) 
+        self.in_band_step_counter = 0
+
     def command_generator(self):
         if self.sim_time > self.next_pulse_time:
             self.command_start_time = self.sim_time
@@ -45,14 +49,12 @@ class ContinuousEnv(RewardEnv):
         r = super().compute_reward()
         step_time =  (self.sim_time-self.command_start_time) 
 
-        # Whats min step time?
-        if step_time == 0:
-            # reset
-            self.step_max_y = np.zeros(4)
-            self.step_min_y = np.ones(4) 
-        elif step_time > 0.5: # only care about amplitude after we settle
+        if step_time > 0.5: # only care about amplitude after we settle
             self.step_max_y = np.maximum(self.y, self.step_max_y)
             self.step_min_y = np.minimum(self.y, self.step_min_y)
+        else:
+            self.step_max_y = np.zeros(4)
+            self.step_min_y = np.ones(4) 
         #print ("T=", step_time, " Y=", self.y, " Min=", self.step_min_y, " Max=", self.step_max_y)
 
         decay = 1 - self.iteration/self.max_training_steps
@@ -62,6 +64,8 @@ class ContinuousEnv(RewardEnv):
 
         if np.linalg.norm(self.true_error) <= threshold:
             self.in_band_step_counter += 1
+            y_min_reward =  (1e3 * (1 - np.average(self.step_max_y))) ** 2
+            r += y_min_reward
         else:
             self.in_band_step_counter = 0
 
@@ -72,17 +76,18 @@ class ContinuousEnv(RewardEnv):
             # Compute the amplitudes and take the largest
             max_amplitude = np.max(self.step_max_y - self.step_min_y)
             # Scale by num steps
-            amplitude_reward = self.in_band_step_counter * ((1000 * (1-max_amplitude)) ** 2)
-            #print ("{} Step over A={} R={}".format(step_time, a, a_penalty))
-            #waves = self.oscillation_u_penalty()
-            #print (self.sim_time, " r=", waves)
-            #r -= waves**2
-            #r -= a_penalty
-            r += amplitude_reward
+            
+            if max_amplitude < 0.20:
+                a = (1-max_amplitude)
+                amplitude_reward =  ((1000 * a )) ** 3
+                #print ("{} Step over A={} R={}".format(step_time, a, a_penalty))
+                #waves = self.oscillation_u_penalty()
+                #print (self.sim_time, " r=", waves)
+                #r -= waves**2
+                #r -= a_penalty
+                r += amplitude_reward
 
             # Max steps in band is 2000
-            y_min_reward =  (1e3 * (1 - np.average(self.step_max_y))) ** 2
-            r += y_min_reward
             self.in_band_step_counter = 0
         return r 
 
