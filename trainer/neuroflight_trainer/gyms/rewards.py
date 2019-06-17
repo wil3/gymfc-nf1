@@ -72,7 +72,7 @@ class RewardEnv(BaseEnv):
         #print ("t=", self.sim_time, " r=", oscil, " diff=", y_diff)
         return np.sum([
             #y_min_reward,
-            -np.sum(self.true_error**2) * step_time,
+            -np.sum(self.true_error**2),# * step_time,
             #-np.sum(self.true_error**2),
             -oversaturation_coef * np.sum(self.oversaturation()),
             oscil,
