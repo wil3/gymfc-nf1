@@ -64,7 +64,7 @@ class ContinuousEnv(RewardEnv):
 
         if np.linalg.norm(self.true_error) <= threshold:
             self.in_band_step_counter += 1
-            y_min_reward =  (1e3 * (1 - np.average(self.step_max_y))) ** 2
+            y_min_reward =  (1e3 * (1 - np.average(self.y))) ** 2
             r += y_min_reward
         else:
             self.in_band_step_counter = 0
@@ -85,7 +85,7 @@ class ContinuousEnv(RewardEnv):
                 #print (self.sim_time, " r=", waves)
                 #r -= waves**2
                 #r -= a_penalty
-                r += amplitude_reward
+                #r += amplitude_reward
 
             # Max steps in band is 2000
             self.in_band_step_counter = 0

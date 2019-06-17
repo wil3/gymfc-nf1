@@ -58,7 +58,7 @@ class RewardEnv(BaseEnv):
         #threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
 
         oversaturation_coef = 1000**2
-        #y_diff = np.abs(self.y - self.last_y)
+        y_diff = np.abs(self.y - self.last_y)
         y_coef = 1e3
         y_diff_coef = 1
         
@@ -67,7 +67,7 @@ class RewardEnv(BaseEnv):
         #if np.linalg.norm(self.true_error) <= threshold:
         #    y_min_reward = (1e3 * (1 - np.max(self.y))) ** 2
 
-        #oscil = -y_diff_coef * (1e3 * np.max(y_diff)) ** 2
+        oscil = -y_diff_coef * (1e3 * np.max(y_diff)) ** 3
         
         #print ("t=", self.sim_time, " r=", oscil, " diff=", y_diff)
         return np.sum([
@@ -75,7 +75,7 @@ class RewardEnv(BaseEnv):
             -np.sum(self.true_error**2) * step_time,
             #-np.sum(self.true_error**2),
             -oversaturation_coef * np.sum(self.oversaturation()),
-            #oscil,
+            oscil,
             #-y_coef * np.max(self.y),
         ])
     def compute_reward2(self):
