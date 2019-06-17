@@ -26,7 +26,7 @@ if __name__ == '__main__':
     print ("Storing results to ", training_dir)
 
     # Algorithm parameters
-    timesteps = 10e6
+    timesteps = 5e6
     # Uses time to init RNG
     seed = np.random.randint(0, 1e6)#int(time.time()* 1e6) 
     #flight_log_dir =  os.path.join(training_dir, "logs")

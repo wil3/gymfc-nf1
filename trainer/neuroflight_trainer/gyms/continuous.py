@@ -46,26 +46,46 @@ class ContinuousEnv(RewardEnv):
         step_time =  (self.sim_time-self.command_start_time) 
 
         # Whats min step time?
-        if step_time > 0.5:
-            self.step_max_y = np.maximum(self.y, self.step_max_y)
-            self.step_min_y = np.minimum(self.y, self.step_min_y)
-        else:
+        if step_time == 0:
             # reset
             self.step_max_y = np.zeros(4)
             self.step_min_y = np.ones(4) 
+        elif step_time > 0.5: # only care about amplitude after we settle
+            self.step_max_y = np.maximum(self.y, self.step_max_y)
+            self.step_min_y = np.minimum(self.y, self.step_min_y)
         #print ("T=", step_time, " Y=", self.y, " Min=", self.step_min_y, " Max=", self.step_max_y)
 
-        # Start of next pulse so add reward
+        decay = 1 - self.iteration/self.max_training_steps
+        max_percent_threhold = 0.1
+        static_threshold = max(10 * decay, 1)
+        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
+
+        if np.linalg.norm(self.true_error) <= threshold:
+            self.in_band_step_counter += 1
+        else:
+            self.in_band_step_counter = 0
+
+
+        # Start of next pulse so add reward and reset anything thats
+        # state for the step
         if self.sim_time > self.next_pulse_time:
-            a = np.max(self.step_max_y - self.step_min_y)
+            # Compute the amplitudes and take the largest
+            max_amplitude = np.max(self.step_max_y - self.step_min_y)
             # Scale by num steps
-            a_penalty = (1000 * a) ** 2
+            amplitude_reward = self.in_band_step_counter * ((1000 * (1-max_amplitude)) ** 2)
             #print ("{} Step over A={} R={}".format(step_time, a, a_penalty))
-            waves = self.oscillation_u_penalty()
+            #waves = self.oscillation_u_penalty()
             #print (self.sim_time, " r=", waves)
             #r -= waves**2
             #r -= a_penalty
+            r += amplitude_reward
+
+            # Max steps in band is 2000
+            y_min_reward =  (1e3 * (1 - np.average(self.step_max_y))) ** 2
+            r += y_min_reward
+            self.in_band_step_counter = 0
         return r 
+
     def step(self, action):
         # begin with a non-zero step
         if self.first_step:
