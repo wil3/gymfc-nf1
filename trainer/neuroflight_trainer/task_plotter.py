@@ -617,7 +617,15 @@ class TaskPlotter:
                     ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha, color="k")
                 else:
                     ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha)
-                ax[i].legend(loc="right")
+
+                if i == 0:
+                    #ax[i].legend(loc="right")
+                    box = ax[i].get_position()
+                    ax[i].set_position([box.x0, box.y0, box.width * 0.8, box.height])
+
+                # Put a legend to the right of the current axis
+                    ax[i].legend(loc='center left', bbox_to_anchor=(1, 0.5))
+                #
                 #ax[i].set_yscale('log')
 
             #ax[4].yscale('log')
