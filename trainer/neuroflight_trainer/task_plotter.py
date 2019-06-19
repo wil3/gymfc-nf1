@@ -27,7 +27,7 @@ class TaskPlotter:
 
         self.unit_rotation = "deg/s"
         self.alpha = 0
-        self.colors = ["blue", "green", "magenta"]
+        self.colors = ["red", "blue", "green", "magenta"]
 
         self.T = 0.001 # simulation time step
 
@@ -153,7 +153,6 @@ class TaskPlotter:
         for label in labels:
             if label.startswith("x"):
                 input_size += 1
-        print ("Input size computed=", input_size)
         data = np.loadtxt(filepath, delimiter=",", skiprows=1)#[:5000,:]
         reward_size = 1
         action_size = 4
@@ -311,7 +310,7 @@ class TaskPlotter:
             orient_quat = states[:,6:10]
             motor_rpy = states[:,10:14]
             """
-            actions = (np.clip(actions, -1, 1) + 1) * 0.5
+            #actions = (np.clip(actions, -1, 1) + 1) * 0.5
 
             throttle = []
             if len(dbg) > 0:
@@ -328,7 +327,7 @@ class TaskPlotter:
                   t,
                   self.labels[i],
                   self.colors[i],
-                  0.5,
+                  1,
                   actual_rpy,
                   accel_xyz,
                   orient_quat,
@@ -528,6 +527,7 @@ class TaskPlotter:
                 # so wait fir the second result
                 cache_data = np.loadtxt(cache_filepath)#[:5000,:]
                 if len(cache_data.shape) > 1:
+                    #print ("Loading cache from ", cache_filepath)
                     for record in cache_data:
                         #id_ = record[0]
                         step = int(record[0])
@@ -550,30 +550,45 @@ class TaskPlotter:
             for step in steps_sorted:
 
                 in_cache = False
+                #print ("Checking ", trial_id, " is in cache")
                 if trial_id in cache:
+                    #print (trial_id, " is in cache. Checking step in cache ", step)
                     if step in cache[trial_id]:
                         in_cache = True
                         #print ("\t {} {} in cache".format(trial_id, step))
 
                 if not in_cache:
-                    filepath = os.path.join(flight_log_dir, str(step), self.flight_log_name)
-                    if os.path.isfile(filepath):
-                        print (self.labels[flight_count], " Progessing ", filepath)
-                        (states, rewards, actions, actual_rpy, desired_rpy,
-                         motor_velocity, dbg) = self.load_data(filepath, self.load_labels(filepath))
-                        actions = (np.clip(actions, -1, 1) + 1) * 0.5
-                        metrics = self.performance_metrics(actual_rpy,
-                                                           desired_rpy,
-                                                           actions,
-                                                           motor_velocity) + [np.average(rewards)]# + np.average(dbg,
-                                                          # axis=0).tolist()
+                    try:
+                        d = os.path.join(flight_log_dir, str(step))#, self.flight_log_name)
 
+                        onlyfiles = [os.path.join(d, f) for f in os.listdir(d) if os.path.isfile(os.path.join(d, f))]
+                        metric_averages = []
+                        print (self.labels[flight_count], " Processing ", d)
+                        for filepath in onlyfiles:
+
+                            #if os.path.isfile(filepath):
+                            (states, rewards, actions, actual_rpy, desired_rpy,
+                             motor_velocity, dbg) = self.load_data(filepath, self.load_labels(filepath))
+                            #actions = (np.clip(actions, -1, 1) + 1) * 0.5
+                            metrics = self.performance_metrics(actual_rpy,
+                                                               desired_rpy,
+                                                               actions,
+                                                               motor_velocity) + [np.average(rewards)]# + np.average(dbg,
+                                                              # axis=0).tolist()
+                            metric_averages.append(metrics)
+                        metrics = np.average(metric_averages, axis=0)
+
+                        print ("\tAverage Error=", metrics[0])
+                        print ("\tAverage Motor Output=", metrics[1])
+                        print ("\tAverage Y delta=", metrics[2])
                         # Add to cache so we dont have to do this again next time
                         if not (trial_id in cache):
                             cache[trial_id] = {}
-                        cache[trial_id][step] = metrics
+                        cache[trial_id][step] = metrics.tolist()
                         y.append(metrics)
                         x.append(step)
+                    except:
+                        pass
                 else:
                     if step == steps_sorted[-1]:
                         #print ("{} last step={} in cache.".format(trial_id, step))# cache[trial_id][step] )
@@ -584,7 +599,9 @@ class TaskPlotter:
                     y.append(cache[trial_id][step])
                     x.append(step)
 
+            print ("Writing cache ", trial_id)
             self.write_cache(cache[trial_id], trial_id)
+
             #print ("X=", x)
             #print ("Y=", y)
             xx = np.array(x)
@@ -663,14 +680,15 @@ class TaskPlotter:
 
         """
         error = np.average(np.abs(actual_rpy - desired_rpy), axis=0)
-        print ("\tAverage Error=", error)
+        #print ("\tAverage Error=", error)
 
         action_total = np.average(actions, axis=0)
-        print ("\tAverage Motor Output=", action_total)
+        #print ("\tAverage Motor Output=", action_total)
 
-        print ("\tAverage Motor Velocity=", np.average(motor_velocity))
+        #print ("\tAverage Motor Velocity=", np.average(motor_velocity))
         command_times = self.slice_flight(desired_rpy)
 
+        """
         rate_oscillations = []
         output_oscillations =[] 
         for i in range(len(command_times)):
@@ -685,9 +703,10 @@ class TaskPlotter:
         ave_output_oscillations = np.average(output_oscillations)
         print ("\tAverage Rate Oscillation=", ave_rate_oscillations)
         print ("\tAverage Motor Output Oscillation=", ave_output_oscillations)
+        """
 
         y_diff = np.average(np.abs(np.diff(actions, axis=0)))
-        print ("\tAverage Y delta=", y_diff)
+        #print ("\tAverage Y delta=", y_diff)
 
         return [np.average(error), np.average(action_total), y_diff]
 

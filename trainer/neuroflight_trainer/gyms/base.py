@@ -124,12 +124,9 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.last_y = self.y.copy()
         return state, reward, done, {}
 
-    def action_to_control_signal(self, action, action_low, action_high):
+    def action_to_control_signal(self, action, action_low, action_high, y_low=0, y_high=1):
         """ Action output is going to be the NN output which if 
         from tanh will be [-1:1] and will need to be converted to [0:1]"""
-
-        y_low = 0
-        y_high = 1
 
         ac = np.clip(action, action_low, action_high)
         return ((y_high - y_low) * (ac - action_low) / (action_high - action_low)) + y_low

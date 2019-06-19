@@ -113,6 +113,28 @@ register(
     }
 )
 register(
+    id="gymfc_delta_e_de-v1",
+    entry_point='neuroflight_trainer.gyms.delta:DeltaEnv',
+    kwargs={
+        "max_rate": 800,
+        "state_fn": state_error_deltaerror_y,
+        "action_bounds":[-1, 1],
+        "num_inputs":10,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_delta_e_motor-v1",
+    entry_point='neuroflight_trainer.gyms.delta:DeltaEnv',
+    kwargs={
+        "max_rate": 1200,
+        "state_fn": state_error_motor,
+        "action_bounds":[-1, 1],
+        "num_inputs":7,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
     id="gymfc_iter_e-de-v1",
     entry_point='neuroflight_trainer.gyms.iter:IterativeErrDeltaErrEnv',
     kwargs={

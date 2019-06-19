@@ -44,8 +44,9 @@ class StepEnv(RewardEnv):
 
     def command_generator(self):
         if self.sim_time > self.step_width and self.rising: 
-            self.omega_target = np.zeros(3)
-            #self.omega_target = self.sample_target()
+            #self.omega_target = np.zeros(3)
+            #self.omega_target *= -1
+            self.omega_target = self.sample_target()
             self.command_start_time = self.step_width
             self.rising = False
             self.ts = [] #Track times

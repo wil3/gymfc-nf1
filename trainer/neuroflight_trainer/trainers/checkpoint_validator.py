@@ -196,7 +196,8 @@ def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, env
 
             flight_log.add(ob, 
                            reward, 
-                           ac, 
+                           #ac, 
+                           env.gym.y,
                            env.gym.imu_angular_velocity_rpy, 
                            env.gym.omega_target,
                            env.gym.esc_motor_angular_velocity,

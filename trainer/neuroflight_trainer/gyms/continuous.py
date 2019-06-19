@@ -43,6 +43,7 @@ class ContinuousEnv(RewardEnv):
             self.es = [] #Track errors
             self.command_ys = []
 
+    """
     def compute_reward(self):
         # Specific reward for continuous environment
         # called before command_generator
@@ -56,6 +57,7 @@ class ContinuousEnv(RewardEnv):
             self.step_max_y = np.zeros(4)
             self.step_min_y = np.ones(4) 
         #print ("T=", step_time, " Y=", self.y, " Min=", self.step_min_y, " Max=", self.step_max_y)
+
 
         decay = 1 - self.iteration/self.max_training_steps
         max_percent_threhold = 0.1
@@ -90,6 +92,7 @@ class ContinuousEnv(RewardEnv):
             # Max steps in band is 2000
             self.in_band_step_counter = 0
         return r 
+    """
 
     def step(self, action):
         # begin with a non-zero step
