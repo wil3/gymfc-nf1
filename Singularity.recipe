@@ -1,0 +1,126 @@
+Bootstrap: docker
+From: ubuntu:18.04
+
+%help
+	This is where we are supposed to help you.
+
+%setup
+	#Commands in the %setup section are executed on the host system outside of the container after the base OS has been installed.
+
+%files
+	#If you want to copy files from your host system into the container, you should do so using the %files section. Each line is a pair of <source> and <destination>, where #the source is a path on your host system, and the destination is a path in the container.
+	
+
+%labels
+	Maintainer Abhimanyu
+
+%environment
+	#environment variables
+
+%post
+	#Commands in the %post section are executed within the container after the base OS has been installed at build time. This is where the meat of your setup will live, #including making directories, and installing software and libraries. 
+
+	sudo apt-get install build-essential cmake pkg-config git
+	sudo apt-get install libeigen3-dev libassimp-dev libccd-dev libfcl-dev libboost-regex-dev libboost-system-dev
+	sudo apt-get install libtinyxml2-dev liburdfdom-dev
+	sudo apt-get install libxi-dev libxmu-dev freeglut3-dev libopenscenegraph-dev
+	sudo apt-get install python-pip
+	sudo apt-get install libnlopt-dev
+	sudo apt install curl
+	sudo apt-get install python3-venv
+	sudo apt-get install git
+	sudo apt-get install mercurial
+	sudo apt-get install libeigen3-dev
+	sudo apt-get update
+	sudo pip install protobuf==3.8.0
+
+
+	#Installing DART 6.7.0
+	echo "Installing Dart..."
+	sudo apt-get install libnlopt-dev
+	git clone git://github.com/dartsim/dart.git
+	cd dart
+	git checkout tags/v6.7.0
+	mkdir build
+	cd build
+	cmake .. -DDART_BUILD_DARTPY=ON -DCMAKE_INSTALL_PREFIX=/usr/ -DCMAKE_BUILD_TYPE=Release
+	make -j4 dartpy
+	sudo make install
+
+	cd ../..
+
+	#Installing Gazebo
+	echo "Installing Gazebo9..."
+	sudo sh -c 'echo "deb http://packages.osrfoundation.org/gazebo/ubuntu-stable `lsb_release -cs` main" > /etc/apt/sources.list.d/gazebo-stable.list'
+	cat /etc/apt/sources.list.d/gazebo-stable.list
+	deb http://packages.osrfoundation.org/gazebo/ubuntu-stable xenial main
+	wget http://packages.osrfoundation.org/gazebo.key -O - | sudo apt-key add -
+	hg clone https://bitbucket.org/osrf/gazebo
+	cd gazebo
+	mkdir build
+	cd build
+	cmake ..
+	make
+
+	cd ../..
+
+
+	#GymFC Setup
+	echo "Creating virtual environment..."
+	git clone https://github.com/wil3/gymfc.git
+	git fetch origin dev-px4-motor-model
+	git checkout dev-px4-motor-model
+	#go to root directory of project
+	cd gymfc
+	python3 -m venv env
+	echo "Enabling virtual environment..."
+	source env/bin/activate
+	echo "Installing gymfc-nf1..."
+	pip3 install -e .
+	echo "Building plugin..."
+	cd gymfc/envs/assets/gazebo/plugins
+	sh build_plugin.sh
+
+	cd ../../../../..
+
+	#Installing aircraft plugins
+	git clone https://github.com/wil3/gymfc-aircraft-plugins
+	echo "Installing aircraft plugins..."
+	cd gymfc-aircraft-plugins
+	echo "Building gymfc-aircraft-plugins..."
+	mkdir build
+	cd build
+	cmake ..
+	make
+	
+	cd ../..
+	
+	echo "SoftLinking plugins to build directory..."
+	cd gymfc-nf1/digitaltwin/models/nf1/plugins/build
+	echo "SoftLinking imu plugin to build directory..."
+	ln -s ../../../../../../gymfc-aircraft-plugins/build/libgazebo_imu_plugin.so libgazebo_imu_plugin.so
+	echo "SoftLinking motor model plugin to build directory..."
+	ln -s ../../../../../../gymfc-aircraft-plugins/build/libgazebo_motor_model.so libgazebo_motor_model.so
+
+	cd ../../../../../
+	echo "Installing python modules..."
+	sudo pip install -r requirements.txt
+	#Issue with installing matplotlib 3.0.3, so installing another version
+	sudo pip install matplotlib=-2.2.4
+
+	cd ../
+
+%runscript
+	#The %runscript is another scriptlet, but it does not get executed during bootstrapping. Instead it gets persisted within the container to a file (or symlink for later #versions) called /singularity which is the execution driver when the container image is run
+
+%test
+	#You may choose to add a %test section to your definition file. This section will be run at the very end of the build process and will give you a chance to validate the #container during the bootstrap process.
+	echo "Running tests..."
+	echo "Running pid.py..."
+	python3 gymfc-nf1/gym/tests/pid.py
+	echo "Running pidenv.py..."
+	python3 gymfc-nf1/gym/tests/pidenv.py
+	echo "Running test_step_solo.py..."
+	python3 gymfc-nf1/gym/tests/test_step_solo.py
+
+
