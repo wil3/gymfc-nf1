@@ -7,7 +7,7 @@ from gymfc.envs.fc_env import FlightControlEnv
 import time
 from neuroflight_trainer.gyms.step import StepEnv
 from neuroflight_trainer.gyms.continuous import ContinuousEnv
-class DeltaEnv(ContinuousEnv):
+class DeltaEnv(StepEnv):
     def __init__(self,  
                  max_rate = 1200, 
                  width = 2,

@@ -593,13 +593,13 @@ class TaskPlotter:
                     if step == steps_sorted[-1]:
                         #print ("{} last step={} in cache.".format(trial_id, step))# cache[trial_id][step] )
                         filepath = os.path.join(flight_log_dir, str(step), self.flight_log_name)
-                        print (self.labels[flight_count], " Cached Progessing ", filepath)
+                        #print (self.labels[flight_count], " Cached Progessing ", filepath)
 
 
                     y.append(cache[trial_id][step])
                     x.append(step)
 
-            print ("Writing cache ", trial_id)
+            #print ("Writing cache ", trial_id)
             self.write_cache(cache[trial_id], trial_id)
 
             #print ("X=", x)
@@ -611,20 +611,21 @@ class TaskPlotter:
             for i in range(len(ax)):
                 metric_index = data_indices[i]
                 data = yy[:,metric_index]
-                alpha = 0.3
+                alpha = 1
                 if flight_count == len(self.flight_log_dirs) -1:
                     alpha = 1
-                    ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha, color="k")
+                    ax[i].plot(xx, data , marker='.',  label="{}:{}".format(i, self.labels[flight_count]), alpha=alpha, color="k")
                 else:
                     ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha)
 
                 if i == 0:
                     #ax[i].legend(loc="right")
-                    box = ax[i].get_position()
-                    ax[i].set_position([box.x0, box.y0, box.width * 0.8, box.height])
+                    #box = ax[i].get_position()
+                    #ax[i].set_position([box.x0, box.y0, box.width * 0.8, box.height])
 
                 # Put a legend to the right of the current axis
-                    ax[i].legend(loc='center left', bbox_to_anchor=(1, 0.5))
+                    #ax[i].legend(loc='center left', bbox_to_anchor=(1, 0.5))
+                    pass
                 #
                 #ax[i].set_yscale('log')
 
@@ -638,6 +639,9 @@ class TaskPlotter:
             ax[i].set_ylabel(ylabels[metric_index])
         # Since we have a shcared X axis, set the last one
         ax[-1].set_xlabel("Timesteps")
+
+        for i in range(len(self.labels)):
+            print ("{}:{}".format(i, self.labels[i]))
 
         plt.show()
 
@@ -653,7 +657,7 @@ class TaskPlotter:
         cache_filename = hashlib.sha256(trial_id.encode()).hexdigest() + ".cache"
         cache_filepath = os.path.join("/tmp", cache_filename)
 
-        print ("Writing to cache...", cache_filepath)
+        #print ("Writing to cache...", cache_filepath)
         np.savetxt(cache_filepath, data)
 
     def get_immediate_subdirectories(self, a_dir):

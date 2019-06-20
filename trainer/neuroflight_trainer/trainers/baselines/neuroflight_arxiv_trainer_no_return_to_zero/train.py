@@ -35,7 +35,7 @@ if __name__ == '__main__':
     ckpt_freq = 100000
     schedule = "linear"
     #schedule = "constant"
-    step_size = 2e-4
+    step_size = 1e-4
     #step_size = 5.7e-5
     #horizon = 1000 
     horizon = 2048
