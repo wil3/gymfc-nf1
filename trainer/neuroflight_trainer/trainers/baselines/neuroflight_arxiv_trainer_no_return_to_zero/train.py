@@ -40,8 +40,8 @@ if __name__ == '__main__':
     #horizon = 1000 
     horizon = 2048
     #horizon = 256 
-    batchsize = 64
     #batchsize = 64
+    batchsize = 128 
     #horizon = 512 
     #batchsize = 2048 
     epochs = 5

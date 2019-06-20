@@ -15,7 +15,8 @@ class DeltaEnv(StepEnv):
                  aircraft_config=None,
                  action_bounds = [0, 1],
                  num_inputs = 6,
-                 state_fn = None
+                 state_fn = None,
+                 max_delta = 0.1
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
@@ -26,7 +27,8 @@ class DeltaEnv(StepEnv):
             state_fn = state_fn,
             max_rate = max_rate
         )
-        self.max_delta = 0.1
+        self.max_delta = max_delta
+        self.state_history = []
         
     def step(self, action):
         self.action = action 
@@ -73,6 +75,14 @@ class DeltaEnv(StepEnv):
         self.iteration += 1
 
         self.last_y = self.y.copy()
-        return state, reward, done, {}
+
+        self.dbg = {
+            "ac": action,
+            "delta": delta
+        }
+        return state, reward, done, self.dbg
 
 
+    def reset(self):
+        self.state_history = []
+        return super().reset()

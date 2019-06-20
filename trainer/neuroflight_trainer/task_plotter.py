@@ -258,7 +258,7 @@ class TaskPlotter:
                 desired_rpy  = flight_desired_rpy
 
         print ("Num debug fields=", dbg_len)
-        num_subplots = 7
+        num_subplots = 8
 
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
         f.set_size_inches(10, 5)
@@ -313,6 +313,8 @@ class TaskPlotter:
             #actions = (np.clip(actions, -1, 1) + 1) * 0.5
 
             throttle = []
+            nn_output = []
+            delta = []
             if len(dbg) > 0:
                 dbg_start_index = 0
                 first_dbg_found = False
@@ -322,6 +324,14 @@ class TaskPlotter:
                         first_dbg_found = True
                     if labels[j] == "dbg-throttle":
                         throttle = dbg[:,j-dbg_start_index]
+                    if labels[j] == "dbg-ac-0":
+                        print ("FOUND DBG AC")
+                        index = j - dbg_start_index
+                        nn_output = dbg[:,index:index+4]
+                    if labels[j] == "dbg-delta-0":
+                        print ("FOUND DBG AC")
+                        index = j - dbg_start_index
+                        delta = dbg[:,index:index+4]
 
             self.plot_flight(ax, 
                   t,
@@ -336,13 +346,25 @@ class TaskPlotter:
                   actions,
                   motor_velocity,
                   throttle = throttle,
-                             desired_rpy = desired_rpy
+                 desired_rpy = desired_rpy
                  )
+            if len(delta) > 0:
+                for i in range(4):
+                    ax[-2].plot(t, delta[:,i])
+            if len(nn_output) > 0:
+                for i in range(4):
+                    ax[-1].plot(t, nn_output[:,i])
+                ax[-1].axhline(1)
+                ax[-1].axhline(-1)
+
             #self.damping_ratio(ax, actual_rpy, desired_rpy)
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
             #self.plot_full_motor_spectrum(actions)
             #print (self.labels[i])
-            self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
+            metrics = self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
+            print ("\tAverage Error=", metrics[0])
+            print ("\tAverage Motor Output=", metrics[1])
+            print ("\tAverage Y delta=", metrics[2])
             #if len(dbg)>0:
             #self.plot_dbg(dbg)
 
@@ -600,7 +622,10 @@ class TaskPlotter:
                     x.append(step)
 
             #print ("Writing cache ", trial_id)
-            self.write_cache(cache[trial_id], trial_id)
+            try:
+                self.write_cache(cache[trial_id], trial_id)
+            except:
+                pass
 
             #print ("X=", x)
             #print ("Y=", y)
@@ -614,15 +639,14 @@ class TaskPlotter:
                 alpha = 1
                 if flight_count == len(self.flight_log_dirs) -1:
                     alpha = 1
-                    ax[i].plot(xx, data , marker='.',  label="{}:{}".format(i, self.labels[flight_count]), alpha=alpha, color="k")
+                    ax[i].plot(xx, data , marker='.',  label=str(flight_count), alpha=alpha, color="k")
                 else:
-                    ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha)
+                    ax[i].plot(xx, data , marker='.',  label=str(flight_count), alpha=alpha)
 
                 if i == 0:
-                    #ax[i].legend(loc="right")
+                    ax[i].legend(loc="right")
                     #box = ax[i].get_position()
                     #ax[i].set_position([box.x0, box.y0, box.width * 0.8, box.height])
-
                 # Put a legend to the right of the current axis
                     #ax[i].legend(loc='center left', bbox_to_anchor=(1, 0.5))
                     pass

@@ -13,6 +13,16 @@ def state_error_deltaerror_y(ac):
     error_delta = (err_rad - last_err_rad)
     return np.concatenate([err_rad, error_delta, ac.y]) 
 
+def state_error_deltaerror_y_history(ac):
+    history = 2
+    err_rad = np.array(list(map(math.radians, ac.measured_error)))# / math.radians(self.max_rate)
+    last_err_rad = np.array(list(map(math.radians, ac.last_measured_error)))
+    error_delta = (err_rad - last_err_rad)
+    current_state = np.concatenate([err_rad, error_delta, ac.y]) 
+
+    state = np.pad(window.ravel(), ((3 * self.state_memory_size) - window.size, 0), 'constant', constant_values=(0))
+    self.state_history.append(state)
+
 def state_error_quat(ac):
     err_rad = np.array(list(map(math.radians, ac.measured_error))) / math.radians(1000)
     q = ac.imu_orientation_quat
