@@ -102,6 +102,8 @@ def train(sess, env, args, actor, critic, actor_noise, saver):
             s2, r, terminal, info = env.step(a[0])
             t_steps += 1
             j += 1
+
+            # print('Step '+str(j)+'; Reward: '+str(r))
             
             replay_buffer.add(obs_t=np.reshape(s, (actor.s_dim,)), action=np.reshape(a, (actor.a_dim,)), reward=r,obs_tp1=np.reshape(s2, (actor.s_dim,)), done=terminal)
 
@@ -215,6 +217,9 @@ def main(args):
         state_dim = env.observation_space.shape[0]
         action_dim = env.action_space.shape[0]
         action_bound = env.action_space.high
+
+        # print('Action bound: '+str(action_bound))
+        
         # Ensure action bound is symmetric
         assert (np.abs(env.action_space.low) == env.action_space.high).all()
 
@@ -270,7 +275,7 @@ if __name__ == '__main__':
 
     # Gym stuff
     """ Currently don't support monitor """
-    parser.add_argument('--env', help='env_id to launch', default='gymfc_ramp_e-de-v1')
+    parser.add_argument('--env', help='env_id to launch', default='gymfc_step_e-de-v1')
     # parser.add_argument('--render-env', help='render the gym env', action='store_true')
 
     parser.set_defaults(prioritized_replay=False)

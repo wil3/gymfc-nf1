@@ -117,7 +117,7 @@ class RewardEnv(BaseEnv):
 
         """
         rel_time = (self.sim_time-self.command_start_time) 
-        alpha = rel_time 
+        alpha = 1 # rel_time 
         beta = rel_time
         scale = self.max_rate
         r = [
@@ -127,7 +127,7 @@ class RewardEnv(BaseEnv):
             #scale * -ave_ise,
             #scale * -ave_itse,
             -alpha * np.sum(np.power(self.true_error, 2)),
-            -beta * np.average(self.y)
+            # -beta * np.average(self.y)
         ]
         #self.dbg = {"r": r}
         #print ("T=", self.sim_time, " R=", r)
