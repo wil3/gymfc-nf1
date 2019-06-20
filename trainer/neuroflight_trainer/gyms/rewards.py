@@ -75,15 +75,15 @@ class RewardEnv(BaseEnv):
         #if np.linalg.norm(self.true_error) <= threshold:
         #    y_min_reward = (1e3 * (1 - np.max(self.y))) ** 2
 
-        #oscil = -y_diff_coef * ((1e4 * np.max(y_diff)) ** 2)
-        oscil = -step_time/100 * ((1e3 * np.max(y_diff)) ** 2)
+        oscil = -y_diff_coef * ((1e4 * np.max(y_diff)) ** 2)
+        #oscil = -step_time/100 * ((1e3 * np.max(y_diff)) ** 2)
         
         #print ("t=", self.sim_time, " r=", oscil, " diff=", y_diff)
         return np.sum([
             y_min_reward,
             -np.sum(np.abs(self.true_error)**2),# * step_time,
             #-np.sum(self.true_error**2),
-            #-oversaturation_coef * np.sum(self.oversaturation()),
+            -oversaturation_coef * np.sum(self.oversaturation()),
             oscil,
             #-y_coef * np.max(self.y),
         ])
