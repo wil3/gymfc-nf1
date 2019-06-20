@@ -1,3 +1,4 @@
+setup.py
 neuroflight_trainer/__init__.py
 neuroflight_trainer/task_plotter.py
 neuroflight_trainer.egg-info/PKG-INFO
@@ -6,8 +7,15 @@ neuroflight_trainer.egg-info/dependency_links.txt
 neuroflight_trainer.egg-info/requires.txt
 neuroflight_trainer.egg-info/top_level.txt
 neuroflight_trainer/gyms/__init__.py
+neuroflight_trainer/gyms/base.py
+neuroflight_trainer/gyms/continuous.py
+neuroflight_trainer/gyms/gymfc_ref.py
 neuroflight_trainer/gyms/neuroflight_arxiv_trainer.py
+neuroflight_trainer/gyms/neuroflight_arxiv_trainer_gymfcv2_port.py
 neuroflight_trainer/gyms/neuroflight_continuous_random_commands.py
+neuroflight_trainer/gyms/ramp.py
+neuroflight_trainer/gyms/rewards.py
+neuroflight_trainer/gyms/step.py
 neuroflight_trainer/trainers/__init__.py
 neuroflight_trainer/trainers/checkpoint_validator.py
 neuroflight_trainer/trainers/fc_learning_utils.py

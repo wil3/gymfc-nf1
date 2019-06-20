@@ -33,7 +33,7 @@ register(
         "max_sim_time": 30., 
          "command_time_off":[1, 2.0],
          "command_time_on":[1, 2.0],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
@@ -47,7 +47,7 @@ register(
         "max_command_change": 200,
         "max_sim_time": 30., 
         "command_time_range": [0.5, 2.0],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
@@ -60,7 +60,7 @@ register(
         "max_sim_time": 30., 
         "command_time_range": [0.5, 2.0],
         "action_bounds":[0, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
@@ -73,7 +73,7 @@ register(
         "max_sim_time": 30., 
         "command_time_range": [0.5, 2.0],
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
@@ -86,7 +86,7 @@ register(
         "max_sim_time": 30., 
         "command_time_range": [0.5, 2.0],
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
@@ -96,7 +96,7 @@ register(
     kwargs={
         "max_rate": 800,
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
@@ -104,7 +104,7 @@ register(
     entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErMotorEnv',
     kwargs={
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
@@ -112,7 +112,7 @@ register(
     entry_point='neuroflight_trainer.gyms.ramp:RampErrDeltaErrEnv',
     kwargs={
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
@@ -122,7 +122,7 @@ register(
         "action_bounds":[-1, 1],
         "max_rate":800,
         "pulse_width": 1,
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
@@ -133,7 +133,7 @@ register(
         "max_rate":300,
         "pulse_width": 2,
         "num_inputs":7,
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
@@ -142,7 +142,7 @@ register(
     kwargs={
         "action_bounds":[-1, 1],
         "pulse_width": 1,
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
@@ -155,7 +155,7 @@ register(
         "max_sim_time": 4., 
         "command_time_range": [0.5, 2.0],
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
@@ -166,7 +166,7 @@ register(
         "max_sim_time": 4., 
         "command_time_range": [0.5, 2.0],
         "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+        "aircraft_config":"/home/sidmysore/GYMFC-CODE/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 
