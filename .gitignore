@@ -3,5 +3,5 @@ env/
 *.pyc
 *.pickle
 **/Logs/**
-**.egg-info/**
+**/*.egg-info/**
 **/__pycache__/**
