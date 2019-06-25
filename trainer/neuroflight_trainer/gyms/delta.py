@@ -53,7 +53,7 @@ class DeltaEnv(ContinuousEnv):
         reward = np.sum([
             self.doing_nothing_penalty(),
             -np.sum(np.abs(self.true_error)**2),
-            -100 * np.sum(np.abs(delta)) # decrease the switching
+            -10 * np.max(np.abs(delta)) # decrease the switching
         ])
 
         # give a bit of a reward if not maxing out
