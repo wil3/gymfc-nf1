@@ -90,9 +90,9 @@ class RewardEnv(BaseEnv):
         return np.sum([
             do_nothing_penalty,
             -np.sum(np.abs(self.true_error)**2),
-            #-10 * np.average(self.y),
+            -10 * np.average(self.y),
             -oversaturation_coef * np.sum(self.oversaturation_high()),
-            #oscil,
+            oscil,
         ])
 
     def oversaturation(self):
