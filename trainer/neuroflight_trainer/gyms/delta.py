@@ -7,26 +7,26 @@ from gymfc.envs.fc_env import FlightControlEnv
 import time
 from neuroflight_trainer.gyms.step import StepEnv
 from neuroflight_trainer.gyms.continuous import ContinuousEnv
-class DeltaEnv(StepEnv):
+class DeltaEnv(ContinuousEnv):
     def __init__(self,  
                  max_rate = 1200, 
                  width = 2,
                  max_sim_time = 4,
                  aircraft_config=None,
                  action_bounds = [0, 1],
-                 num_inputs = 6,
                  state_fn = None,
-                 max_delta = 0.1
+                 max_delta = 0.1,
+                 state_memory_size = 1,
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
-            num_inputs = num_inputs,
             #width = width,
             #max_sim_time = max_sim_time,
             state_fn = state_fn,
             max_rate = max_rate
         )
+        self.state_memory_size = state_memory_size
         self.max_delta = max_delta
         self.state_history = []
         
@@ -50,14 +50,14 @@ class DeltaEnv(StepEnv):
 
         done = self.sim_time >= self.max_sim_time
 
-        reward = self.compute_reward()
+        reward = -np.sum(np.abs(self.true_error)**2)
+
         #inactive_motor_count = np.sum(np.max(self.command_ys, axis=0) <= 0.01) 
         #if inactive_motor_count == 4:
         #    reward -= 1e9
 
         if np.sum((self.y == 0)) > 2 and not (self.omega_target == np.zeros(3)).all():
             reward -= 3 * (10e3**2)
-
 
         over = -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) )
         

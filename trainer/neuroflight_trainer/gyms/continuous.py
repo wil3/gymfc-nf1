@@ -14,13 +14,11 @@ class ContinuousEnv(RewardEnv):
                  max_sim_time = 60,
                  aircraft_config=None,
                  action_bounds = [-1, 1],
-                 num_inputs = 6,
                  state_fn = None
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
-            num_inputs = num_inputs,
             max_sim_time = max_sim_time,
              state_fn = state_fn
         )
