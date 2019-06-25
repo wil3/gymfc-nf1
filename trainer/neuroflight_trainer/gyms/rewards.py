@@ -81,19 +81,24 @@ class RewardEnv(BaseEnv):
         #oscil = -step_time/100 * ((1e3 * np.max(y_diff)) ** 2)
         
         #print ("t=", self.sim_time, " r=", oscil, " diff=", y_diff)
-        do_nothing_penalty =0 
-        if np.sum((self.y == 0)) > 2 and not (self.omega_target == np.zeros(3)).all():
-            do_nothing_penalty -= 3 * (10e3**2)
-        if (self.y == 1).all():
-            do_nothing_penalty -= 3 * (10e3**2)
 
         return np.sum([
-            do_nothing_penalty,
+            self.doing_nothing_penalty(),
             -np.sum(np.abs(self.true_error)**2),
             -10 * np.average(self.y),
             -oversaturation_coef * np.sum(self.oversaturation_high()),
             oscil,
         ])
+
+    def doing_nothing_penalty(self):
+        penalty =0 
+        # No control signal being used
+        if (self.y == 0).all() and not (self.omega_target == np.zeros(3)).all():
+            penalty -= 1e9 
+        # All high, should only happen on a punch out, not for attitude control
+        if (self.y == 1).all():
+            penalty -= 1e9
+        return penalty
 
     def oversaturation(self):
         """ Return amount over 1 output by the NN/agent"""
