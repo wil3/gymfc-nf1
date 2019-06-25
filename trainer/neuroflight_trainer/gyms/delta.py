@@ -51,6 +51,8 @@ class DeltaEnv(ContinuousEnv):
         done = self.sim_time >= self.max_sim_time
 
         reward = -np.sum(np.abs(self.true_error)**2)
+
+        # give a bit of a reward if not maxing out
         reward += (20 * np.sum(self.max_delta - delta))
         #inactive_motor_count = np.sum(np.max(self.command_ys, axis=0) <= 0.01) 
         #if inactive_motor_count == 4:
@@ -66,7 +68,7 @@ class DeltaEnv(ContinuousEnv):
         #print ("Over=", over, " Under=", under)
 
         reward += over
-        reward -= (1000 * self.oversaturation())
+        reward -= (1000 * np.sum(self.oversaturation()))
         #reward += under
         self.command_generator()
         # call after state is called
