@@ -51,7 +51,7 @@ class DeltaEnv(ContinuousEnv):
         done = self.sim_time >= self.max_sim_time
 
         reward = -np.sum(np.abs(self.true_error)**2)
-
+        reward += (20 * np.sum(self.max_delta - delta))
         #inactive_motor_count = np.sum(np.max(self.command_ys, axis=0) <= 0.01) 
         #if inactive_motor_count == 4:
         #    reward -= 1e9
@@ -59,12 +59,14 @@ class DeltaEnv(ContinuousEnv):
         if np.sum((self.y == 0)) > 2 and not (self.omega_target == np.zeros(3)).all():
             reward -= 3 * (10e3**2)
 
+        # if what is added will saturate output
         over = -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) )
         
         #under= -1e9 *  np.sum(np.abs(np.minimum((self.y + delta), np.zeros(4)) ))
         #print ("Over=", over, " Under=", under)
 
         reward += over
+        reward -= (1000 * self.oversaturation())
         #reward += under
         self.command_generator()
         # call after state is called
