@@ -40,11 +40,11 @@ if __name__ == '__main__':
     #horizon = 1000 
     horizon = 1000
     #horizon = 256 
-    batchsize = 64
+    batchsize = 256 
     #batchsize = 2028 
     #horizon = 512 
     #batchsize = 2048 
-    epochs = 10
+    epochs = 5 
     gamma = 0.99
 
     #env_id = "gymfc_ramp_e-de-v1"
