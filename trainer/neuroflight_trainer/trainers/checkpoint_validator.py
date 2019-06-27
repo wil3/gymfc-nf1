@@ -121,9 +121,16 @@ class MLPPolicy(Policy):
 
 class PIDPolicy(Policy):
     def __init__(self):
-        self.r = [2, 10, 0.005]# 16
-        self.p = [10, 10, 0.005]# 55
-        self.y = [4, 50, 0.0]
+        self.r = [1.8, 28, 0.05]# 16
+        #self.p = [4, 0, 0]# [5, 0, 0]
+        self.p = [2.4, 40.67, 0.0354]# [5, 0, 0]
+        self.y = [2, 5, 0.0]
+        #self.r = [1.5, 0, 0]# 16
+        #self.p = [1, 0, 0]# 55
+        #self.y = [1, 0, 0.0]
+        #self.r = [0.5, 5, 0.005]# 16
+        #self.p = [10, 10, 0.005]# 55
+        #self.y = [4, 50, 0.0]
         self.controller = PIDController(pid_roll = self.r, pid_pitch = self.p, pid_yaw =self.y )
 
     def action(self, state, sim_time=0, desired=np.zeros(3), actual=np.zeros(3) ):
@@ -184,7 +191,7 @@ def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, env
         actual = np.zeros(3)
         while True:
 
-            ac = pi.action(ob, None, None, None)
+            ac = pi.action(ob, env.gym.sim_time,env.gym.omega_target, env.gym.imu_angular_velocity_rpy)
             #print ("Input ", ob, " Output=", ac)
 
             ob, done, reward = env.execute(ac)
@@ -236,30 +243,11 @@ def evaluate(gym_id,
              fixed=False, 
              trainer=None,
              sp=[]):
-    """
-    Args:
-
-    """
-
-    """
-    max_sim_time = 30 # seconds
-    max_command_change = 800 # max deg/s change between commands
-#    omega_bounds = [-1200, 1200]
-    omega_bounds = [-300, 300]
-    env = GymFCEnv (
-        omega_bounds,
-        max_command_change,
-        max_sim_time = max_sim_time, 
-        aircraft_config = args.aircraftconfig)
-    """
     env = OpenAIGym(gym_id=gym_id)
     
 
     try:
         
-        checkpoint = tf.train.get_checkpoint_state(model_dir) 
-        input_checkpoint = checkpoint.model_checkpoint_path
-        print ("Using checkpoint=", input_checkpoint)
         #rank = MPI.COMM_WORLD.Get_rank()
         workerseed = 0# seed + 1000000 * rank
         flight_log = FlightLog(evaluation_results_dir)
@@ -275,6 +263,9 @@ def evaluate(gym_id,
                  flight_log, 
                 sp=sp)
         else:
+            checkpoint = tf.train.get_checkpoint_state(model_dir) 
+            input_checkpoint = checkpoint.model_checkpoint_path
+            print ("Using checkpoint=", input_checkpoint)
             with tf.Session() as sess:
                 saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
                 saver.restore(sess, input_checkpoint)
