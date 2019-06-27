@@ -27,7 +27,7 @@ class TaskPlotter:
 
         self.unit_rotation = "deg/s"
         self.alpha = 0
-        self.colors = ["blue", "green", "magenta"]
+        self.colors = ["red", "blue", "green", "magenta"]
 
         self.T = 0.001 # simulation time step
 
@@ -138,16 +138,21 @@ class TaskPlotter:
 
         return np.sqrt(c)
 
-    def load_data(self, filepath):
-        input_size = 0
+    def load_labels(self, filepath):
+        labels = []
         with open(filepath) as f:
-                first_line = f.readline()
-                comment = first_line[1:]
-                fields = comment.split(",")
-                for field in fields:
-                    if field.strip().startswith("x"):
-                        input_size += 1
-        print ("Input size computed=", input_size)
+            first_line = f.readline()
+            comment = first_line[1:]
+            fields = comment.split(",")
+            for f in fields:
+                labels.append(f.strip())
+        return labels
+
+    def load_data(self, filepath, labels):
+        input_size = 0
+        for label in labels:
+            if label.startswith("x"):
+                input_size += 1
         data = np.loadtxt(filepath, delimiter=",", skiprows=1)#[:5000,:]
         reward_size = 1
         action_size = 4
@@ -233,9 +238,12 @@ class TaskPlotter:
 
         flight_data = []
         i=0
+        all_labels = []
         for d in self.flight_log_dirs:
             #filepath = os.path.join(d, self.flight_log_name)
-            flight_data.append(self.load_data(d))
+            labels = self.load_labels(d)
+            all_labels.append(labels)
+            flight_data.append(self.load_data(d, labels))
 
         # Asser targets are the same
         desired_rpy = [] 
@@ -250,7 +258,7 @@ class TaskPlotter:
                 desired_rpy  = flight_desired_rpy
 
         print ("Num debug fields=", dbg_len)
-        num_subplots = 5
+        num_subplots = 8
 
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
         f.set_size_inches(10, 5)
@@ -291,6 +299,7 @@ class TaskPlotter:
         # Now plot the collected data
         #####
         for data in flight_data:
+            labels = all_labels[i]
             (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity, dbg) = data 
 
             accel_xyz = []
@@ -301,28 +310,63 @@ class TaskPlotter:
             orient_quat = states[:,6:10]
             motor_rpy = states[:,10:14]
             """
-            actions = (np.clip(actions, -1, 1) + 1) * 0.5
+            #actions = (np.clip(actions, -1, 1) + 1) * 0.5
+
+            throttle = []
+            nn_output = []
+            delta = []
+            if len(dbg) > 0:
+                dbg_start_index = 0
+                first_dbg_found = False
+                for j in range(len(labels)):
+                    if labels[j].startswith("dbg-") and not first_dbg_found:
+                        dbg_start_index = j
+                        first_dbg_found = True
+                    if labels[j] == "dbg-throttle":
+                        throttle = dbg[:,j-dbg_start_index]
+                    if labels[j] == "dbg-ac-0":
+                        print ("FOUND DBG AC")
+                        index = j - dbg_start_index
+                        nn_output = dbg[:,index:index+4]
+                    if labels[j] == "dbg-delta-0":
+                        print ("FOUND DBG AC")
+                        index = j - dbg_start_index
+                        delta = dbg[:,index:index+4]
 
             self.plot_flight(ax, 
                   t,
                   self.labels[i],
                   self.colors[i],
-                  0.5,
+                  1,
                   actual_rpy,
                   accel_xyz,
                   orient_quat,
                   motor_rpy,
                   rewards,
                   actions,
-                  motor_velocity
+                  motor_velocity,
+                  throttle = throttle,
+                 desired_rpy = desired_rpy
                  )
+            if len(delta) > 0:
+                for i in range(4):
+                    ax[-2].plot(t, delta[:,i])
+            if len(nn_output) > 0:
+                for i in range(4):
+                    ax[-1].plot(t, nn_output[:,i])
+                ax[-1].axhline(1)
+                ax[-1].axhline(-1)
+
             #self.damping_ratio(ax, actual_rpy, desired_rpy)
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
             #self.plot_full_motor_spectrum(actions)
             #print (self.labels[i])
-            self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
+            metrics = self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
+            print ("\tAverage Error=", metrics[0])
+            print ("\tAverage Motor Output=", metrics[1])
+            print ("\tAverage Y delta=", metrics[2])
             #if len(dbg)>0:
-            #    self.plot_dbg(dbg)
+            #self.plot_dbg(dbg)
 
             i+=1
 
@@ -480,8 +524,8 @@ class TaskPlotter:
     def plot_progress(self):
 
         #f, ax = plt.subplots(dbg.shape[1], sharex=True, sharey=False)
-        data_indices = [0,1,2,3,4]
-        ylabels = ["Error Sum", "Output Sum", "Rate Oscillations", "Output Oscillations", "Rewards" ]
+        data_indices = [0,1,2,3]
+        ylabels = ["Error Sum", "Output Sum", "Y Delta", "Rewards" ]
 
         num_subplots = len(data_indices)
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
@@ -494,9 +538,9 @@ class TaskPlotter:
             trial_id = os.path.basename(os.path.abspath(os.path.join(flight_log_dir, "..")))
             cache_filename = hashlib.sha256(trial_id.encode()).hexdigest() + ".cache"
             cache_filepath = os.path.join("/tmp", cache_filename)
-            print ("Checking for cache at ", cache_filepath)
+            #print ("Checking for cache at ", cache_filepath)
             if os.path.isfile(cache_filepath):
-                print ("Found cache file for ", trial_id)
+                #print ("Found cache file for ", trial_id)
                 # Cache entry
                 # trial_id, step, record data
                 #
@@ -505,6 +549,7 @@ class TaskPlotter:
                 # so wait fir the second result
                 cache_data = np.loadtxt(cache_filepath)#[:5000,:]
                 if len(cache_data.shape) > 1:
+                    #print ("Loading cache from ", cache_filepath)
                     for record in cache_data:
                         #id_ = record[0]
                         step = int(record[0])
@@ -527,39 +572,61 @@ class TaskPlotter:
             for step in steps_sorted:
 
                 in_cache = False
+                #print ("Checking ", trial_id, " is in cache")
                 if trial_id in cache:
+                    #print (trial_id, " is in cache. Checking step in cache ", step)
                     if step in cache[trial_id]:
                         in_cache = True
                         #print ("\t {} {} in cache".format(trial_id, step))
 
                 if not in_cache:
-                    filepath = os.path.join(flight_log_dir, str(step), self.flight_log_name)
-                    if os.path.isfile(filepath):
-                        print ("Progessing ", filepath)
-                        (states, rewards, actions, actual_rpy, desired_rpy,
-                         motor_velocity, dbg) = self.load_data(filepath)
-                        actions = (np.clip(actions, -1, 1) + 1) * 0.5
-                        metrics = self.performance_metrics(actual_rpy,
-                                                           desired_rpy,
-                                                           actions,
-                                                           motor_velocity) + [np.average(rewards)]# + np.average(dbg,
-                                                          # axis=0).tolist()
+                    try:
+                        d = os.path.join(flight_log_dir, str(step))#, self.flight_log_name)
 
+                        onlyfiles = [os.path.join(d, f) for f in os.listdir(d) if os.path.isfile(os.path.join(d, f))]
+                        metric_averages = []
+                        print (self.labels[flight_count], " Processing ", d)
+                        for filepath in onlyfiles:
+
+                            #if os.path.isfile(filepath):
+                            (states, rewards, actions, actual_rpy, desired_rpy,
+                             motor_velocity, dbg) = self.load_data(filepath, self.load_labels(filepath))
+                            #actions = (np.clip(actions, -1, 1) + 1) * 0.5
+                            metrics = self.performance_metrics(actual_rpy,
+                                                               desired_rpy,
+                                                               actions,
+                                                               motor_velocity) + [np.average(rewards)]# + np.average(dbg,
+                                                              # axis=0).tolist()
+                            metric_averages.append(metrics)
+                        metrics = np.average(metric_averages, axis=0)
+
+                        print ("\tAverage Error=", metrics[0])
+                        print ("\tAverage Motor Output=", metrics[1])
+                        print ("\tAverage Y delta=", metrics[2])
                         # Add to cache so we dont have to do this again next time
                         if not (trial_id in cache):
                             cache[trial_id] = {}
-                        cache[trial_id][step] = metrics
+                        cache[trial_id][step] = metrics.tolist()
                         y.append(metrics)
                         x.append(step)
+                    except:
+                        pass
                 else:
                     if step == steps_sorted[-1]:
-                        print ("{} last step={} in cache.".format(trial_id, step))# cache[trial_id][step] )
+                        #print ("{} last step={} in cache.".format(trial_id, step))# cache[trial_id][step] )
+                        filepath = os.path.join(flight_log_dir, str(step), self.flight_log_name)
+                        #print (self.labels[flight_count], " Cached Progessing ", filepath)
 
 
                     y.append(cache[trial_id][step])
                     x.append(step)
 
-            self.write_cache(cache[trial_id], trial_id)
+            #print ("Writing cache ", trial_id)
+            try:
+                self.write_cache(cache[trial_id], trial_id)
+            except:
+                pass
+
             #print ("X=", x)
             #print ("Y=", y)
             xx = np.array(x)
@@ -569,13 +636,21 @@ class TaskPlotter:
             for i in range(len(ax)):
                 metric_index = data_indices[i]
                 data = yy[:,metric_index]
-                alpha = 0.3
+                alpha = 1
                 if flight_count == len(self.flight_log_dirs) -1:
                     alpha = 1
-                    ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha, color="k")
+                    ax[i].plot(xx, data , marker='.',  label=str(flight_count), alpha=alpha, color="k")
                 else:
-                    ax[i].plot(xx, data , marker='.',  label=self.labels[flight_count], alpha=alpha)
-                ax[i].legend(loc="right")
+                    ax[i].plot(xx, data , marker='.',  label=str(flight_count), alpha=alpha)
+
+                if i == 0:
+                    ax[i].legend(loc="right")
+                    #box = ax[i].get_position()
+                    #ax[i].set_position([box.x0, box.y0, box.width * 0.8, box.height])
+                # Put a legend to the right of the current axis
+                    #ax[i].legend(loc='center left', bbox_to_anchor=(1, 0.5))
+                    pass
+                #
                 #ax[i].set_yscale('log')
 
             #ax[4].yscale('log')
@@ -588,6 +663,9 @@ class TaskPlotter:
             ax[i].set_ylabel(ylabels[metric_index])
         # Since we have a shcared X axis, set the last one
         ax[-1].set_xlabel("Timesteps")
+
+        for i in range(len(self.labels)):
+            print ("{}:{}".format(i, self.labels[i]))
 
         plt.show()
 
@@ -603,7 +681,7 @@ class TaskPlotter:
         cache_filename = hashlib.sha256(trial_id.encode()).hexdigest() + ".cache"
         cache_filepath = os.path.join("/tmp", cache_filename)
 
-        print ("Writing to cache...", cache_filepath)
+        #print ("Writing to cache...", cache_filepath)
         np.savetxt(cache_filepath, data)
 
     def get_immediate_subdirectories(self, a_dir):
@@ -638,14 +716,15 @@ class TaskPlotter:
 
         """
         error = np.average(np.abs(actual_rpy - desired_rpy), axis=0)
-        print ("\tAverage Error=", error)
+        #print ("\tAverage Error=", error)
 
         action_total = np.average(actions, axis=0)
-        print ("\tAverage Motor Output=", action_total)
+        #print ("\tAverage Motor Output=", action_total)
 
-        print ("\tAverage Motor Velocity=", np.average(motor_velocity))
+        #print ("\tAverage Motor Velocity=", np.average(motor_velocity))
         command_times = self.slice_flight(desired_rpy)
 
+        """
         rate_oscillations = []
         output_oscillations =[] 
         for i in range(len(command_times)):
@@ -660,8 +739,12 @@ class TaskPlotter:
         ave_output_oscillations = np.average(output_oscillations)
         print ("\tAverage Rate Oscillation=", ave_rate_oscillations)
         print ("\tAverage Motor Output Oscillation=", ave_output_oscillations)
+        """
 
-        return [np.average(error), np.average(action_total), ave_rate_oscillations, ave_output_oscillations]
+        y_diff = np.average(np.abs(np.diff(actions, axis=0)))
+        #print ("\tAverage Y delta=", y_diff)
+
+        return [np.average(error), np.average(action_total), y_diff]
 
     def slice_flight(self,  desired_rpy):
         """
@@ -754,7 +837,9 @@ class TaskPlotter:
                   rewards,
                   u,
                   motor_velocity,
-                  dbg = None
+                  dbg = None,
+                  throttle = [],
+                  desired_rpy = []
                   ):
         """
         Args:
@@ -824,7 +909,7 @@ class TaskPlotter:
         # Motor values 
         if len(u) > 0:
             #ax[subplot_index].set_ylabel("PWM (\Large$\mu$s)")
-            ax[subplot_index].set_ylabel("Motor Control Signal (\%)")
+            ax[subplot_index].set_ylabel("U (\%)")
 
             i=0
             #if len(self.alphas) > 0:
@@ -840,12 +925,34 @@ class TaskPlotter:
             ax[subplot_index].plot(t, m3, label="{} M4".format(self.labels[i]), linestyle='--', color=color, alpha=alpha)#color=motorcolor[i][3],
             ax[subplot_index].legend( loc='upper right', ncol=4)
 
+            """
+            command_times = self.slice_flight(desired_rpy)
+            offset = 1750
+            for i in range(len(command_times)):
+                if i < len(command_times) - 1:
+                    start = command_times[i]
+                    end = command_times[i+1] + 1
+
+                    xx = np.linspace(start + offset,end, 10000)
+                    ts = t[start+offset:end]
+                    coef = np.polyfit(ts, m0[start+offset:end], 50)
+                    print ("t=", start , ", ", coef)
+                    p = np.poly1d(coef)
+                    ax[subplot_index].plot(xx, p(xx), 'r',linewidth=2, linestyle=':')       
+            """
+
+
+
+            subplot_index += 1
+
+        if len(throttle) > 0:
+            ax[subplot_index].set_ylabel("Throttle (\%)")
+            ax[subplot_index].plot(t,throttle)
             subplot_index += 1
 
 
-
         if len(motor_velocity) > 0:
-            ax[subplot_index].set_ylabel("Motor Velocity (RPM)")
+            ax[subplot_index].set_ylabel("RPM")
 
             i=0
             #if len(self.alphas) > 0:
@@ -862,6 +969,10 @@ class TaskPlotter:
             ax[subplot_index].legend( loc='upper right', ncol=4)
 
             subplot_index += 1
+
+        if len(rewards) > 0:
+            ax[subplot_index].set_ylabel("Rewards")
+            ax[subplot_index].plot(t, rewards)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

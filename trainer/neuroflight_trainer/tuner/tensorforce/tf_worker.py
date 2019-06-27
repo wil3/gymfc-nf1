@@ -24,6 +24,7 @@ tf.logging.set_verbosity(tf.logging.ERROR)
 from tensorforce.agents import Agent
 from tensorforce.execution import Runner
 from tensorforce.contrib.openai_gym import OpenAIGym
+from neuroflight_trainer.trainers.fc_learning_utils import FlightLog
 
 class TFWorker(Worker):
 
@@ -36,7 +37,7 @@ class TFWorker(Worker):
         self.network = os.path.join(config_home, "network.json")
         self.agent = os.path.join(config_home, "agent.json")
 
-        self.env_id = "gymfc_continuous_e-de-v1"
+        self.env_id = "gymfc_step_e-de-v1"
 
     def get_commit_hash(self):
         out = subprocess.run(["git", "describe", "--always"], stdout=subprocess.PIPE, encoding="utf-8")
@@ -68,6 +69,11 @@ class TFWorker(Worker):
         print ("Checkpoint directory=", ckpt_file)
         
 
+        validation_dir = os.path.join(training_dir, "validation")
+        if not os.path.exists(validation_dir):
+                os.makedirs(validation_dir)
+        flight_log = FlightLog(validation_dir)
+
         environment = OpenAIGym(gym_id=self.env_id)
         with open(self.agent, 'r') as fp:
             agent = json.load(fp=fp)
@@ -95,8 +101,8 @@ class TFWorker(Worker):
 
         # Force guassian distribution rather than beta
         ac = environment.actions
-        ac.pop('min_value')
-        ac.pop('max_value')
+        #ac.pop('min_value')
+        #ac.pop('max_value')
 
         agent = Agent.from_spec(
             spec=agent,
@@ -128,7 +134,7 @@ class TFWorker(Worker):
         )
 
         print ("Finished, evaluating...")
-        val_score = self.evaluate_accuracy(environment, ckpt_dir, num_trials=1)
+        val_score = self.evaluate_accuracy(environment, ckpt_dir, flight_log, num_trials=3)
         runner.close()
         print ("Score=", val_score)
         return  ({
@@ -137,22 +143,31 @@ class TFWorker(Worker):
         
         })
 
-    def run_validation_trials(self, env, pi, num_trials):
+    def run_validation_trials(self, env, pi, num_trials, flight_log):
         all_rewards = []
-        env.seed(0)
+        env.gym.seed(0)
         for i in range(num_trials):
             obs = env.reset()
             while True:
                 ac = pi.action(obs, None, None, None)
                 obs, done, rewards = env.execute(ac)
+                flight_log.add(obs, 
+                               rewards, 
+                               ac, 
+                               env.gym.imu_angular_velocity_rpy, 
+                               env.gym.omega_target,
+                               env.gym.esc_motor_angular_velocity,
+                               dbg=env.gym.dbg)
                 all_rewards.append(rewards)
                 if done:
+                    flight_log.save(i, obs.shape[0])
+                    flight_log.clear()
                     break
         # Rewards are negative so make this positive because the tuner
         # will minimize
         return np.abs(np.average(all_rewards))
 
-    def evaluate_accuracy(self, env, checkpoint_dir, num_trials = 1):
+    def evaluate_accuracy(self, env, checkpoint_dir, flight_log, num_trials = 1):
 
         checkpoint = tf.train.get_checkpoint_state(checkpoint_dir) 
         # Path to the most-recent model checkpoint.
@@ -163,14 +178,14 @@ class TFWorker(Worker):
             saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
             saver.restore(sess, input_checkpoint)
             pi = TensorforcePolicy(sess)
-            score = self.run_validation_trials(env, pi, num_trials)
+            score = self.run_validation_trials(env, pi, num_trials, flight_log)
         return score 
 
     @staticmethod
     def get_configspace():
         cs = CS.ConfigurationSpace()
-        lr = CSH.UniformFloatHyperparameter('lr', lower=1e-5, upper=1e-3, default_value=1e-4, log=True)
-        batchsize = CSH.UniformIntegerHyperparameter('batchsize', lower=32, upper=2048, default_value=32)
+        lr = CSH.UniformFloatHyperparameter('lr', lower=1e-4, upper=1e-2, default_value=1e-3, log=True)
+        batchsize = CSH.UniformIntegerHyperparameter('batchsize', lower=32, upper=5120, default_value=32)
         horizon = CSH.UniformIntegerHyperparameter('horizon', lower=32,
                                                    upper=2048, default_value=500)
         epochs = CSH.UniformIntegerHyperparameter('epochs', lower=3, upper=10, default_value=10)

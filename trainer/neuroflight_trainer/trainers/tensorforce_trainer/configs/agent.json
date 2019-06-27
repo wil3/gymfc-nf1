@@ -3,8 +3,8 @@
 
     "update_mode": {
         "unit": "timesteps",
-        "batch_size": 512,
-        "frequency": 32 
+        "batch_size": 4096,
+        "frequency": 64 
     },
     "memory": {
         "type": "latest",
@@ -14,14 +14,14 @@
 
     "step_optimizer": {
         "type": "adam",
-        "learning_rate": 1e-4
+        "learning_rate": 1e-2
     },
     "subsampling_fraction": 0.1,
     "optimization_steps": 10,
 
     "discount": 0.99,
     "entropy_regularization": 0.01,
-    "gae_lambda": 0.95,
+    "gae_lambda": null,
     "likelihood_ratio_clipping": 0.2,
 
     "baseline_mode": "states",
@@ -35,7 +35,7 @@
             "type": "adam",
             "learning_rate": 1e-3
         },
-        "num_steps":10 
+        "num_steps":3 
     },
 
     "saver": {

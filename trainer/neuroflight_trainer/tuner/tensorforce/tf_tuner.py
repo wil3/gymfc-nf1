@@ -12,8 +12,8 @@ from neuroflight_trainer.tuner.tensorforce.tf_worker import TFWorker
 
 parser = argparse.ArgumentParser(description='Example 3 - Local and Parallel Execution.')
 #min 60 eps max 160eps
-parser.add_argument('--min_budget',   type=float, help='Minimum budget used during the optimization.',    default=60)
-parser.add_argument('--max_budget',   type=float, help='Maximum budget used during the optimization.',    default=160)
+parser.add_argument('--min_budget',   type=float, help='Minimum budget used during the optimization.',    default=750)
+parser.add_argument('--max_budget',   type=float, help='Maximum budget used during the optimization.',    default=750)
 parser.add_argument('--n_iterations', type=int,   help='Number of iterations performed by the optimizer', default=10)
 parser.add_argument('--n_workers', type=int,   help='Number of workers to run in parallel.', default=2)
 parser.add_argument('--worker', help='Flag to turn this into a worker process', action='store_true')

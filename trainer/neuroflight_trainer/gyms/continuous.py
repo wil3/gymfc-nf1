@@ -11,21 +11,25 @@ class ContinuousEnv(RewardEnv):
     def __init__(self,  
                  max_rate = 800, 
                  pulse_width = 2,
-                 max_sim_time = 30,
+                 max_sim_time = 60,
                  aircraft_config=None,
                  action_bounds = [-1, 1],
-                 num_inputs = 6
+                 state_fn = None
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
-            num_inputs = num_inputs,
-            max_sim_time = max_sim_time
+            max_sim_time = max_sim_time,
+             state_fn = state_fn
         )
         self.max_rate = max_rate
         self.pulse_width = pulse_width
         self.first_step = True
         self.next_pulse_time = pulse_width
+
+        self.step_max_y = np.zeros(4)
+        self.step_min_y = np.ones(4) 
+        self.in_band_step_counter = 0
 
     def command_generator(self):
         if self.sim_time > self.next_pulse_time:
@@ -35,6 +39,58 @@ class ContinuousEnv(RewardEnv):
             self.target_reached = np.array([False, False, False])
             self.ts = [] #Track times
             self.es = [] #Track errors
+            self.command_ys = []
+
+    """
+    def compute_reward(self):
+        # Specific reward for continuous environment
+        # called before command_generator
+        r = super().compute_reward()
+        step_time =  (self.sim_time-self.command_start_time) 
+
+        if step_time > 0.5: # only care about amplitude after we settle
+            self.step_max_y = np.maximum(self.y, self.step_max_y)
+            self.step_min_y = np.minimum(self.y, self.step_min_y)
+        else:
+            self.step_max_y = np.zeros(4)
+            self.step_min_y = np.ones(4) 
+        #print ("T=", step_time, " Y=", self.y, " Min=", self.step_min_y, " Max=", self.step_max_y)
+
+
+        decay = 1 - self.iteration/self.max_training_steps
+        max_percent_threhold = 0.1
+        static_threshold = max(10 * decay, 1)
+        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
+
+        if np.linalg.norm(self.true_error) <= threshold:
+            self.in_band_step_counter += 1
+            y_min_reward =  (1e3 * (1 - np.average(self.y))) ** 2
+            r += y_min_reward
+        else:
+            self.in_band_step_counter = 0
+
+
+        # Start of next pulse so add reward and reset anything thats
+        # state for the step
+        if self.sim_time > self.next_pulse_time:
+            # Compute the amplitudes and take the largest
+            max_amplitude = np.max(self.step_max_y - self.step_min_y)
+            # Scale by num steps
+            
+            if max_amplitude < 0.20:
+                a = (1-max_amplitude)
+                amplitude_reward =  ((1000 * a )) ** 3
+                #print ("{} Step over A={} R={}".format(step_time, a, a_penalty))
+                #waves = self.oscillation_u_penalty()
+                #print (self.sim_time, " r=", waves)
+                #r -= waves**2
+                #r -= a_penalty
+                #r += amplitude_reward
+
+            # Max steps in band is 2000
+            self.in_band_step_counter = 0
+        return r 
+    """
 
     def step(self, action):
         # begin with a non-zero step
@@ -60,99 +116,8 @@ class ContinuousEnv(RewardEnv):
         rand = self.omega_target[:]
         while (self.last_omega_target == rand).all():
         """
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)
+        mask = np.zeros(3)
+        mask[self.np_random.randint(0, 3)] = 1
+        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
 
-
-
-class ContinuousErrDeltaErrEnv(ContinuousEnv):
-    def __init__(self,  
-                 max_rate = 800, 
-                 pulse_width = 2,
-                 max_sim_time = 30,
-                 aircraft_config=None,
-                 action_bounds = [-1, 1],
-                 num_inputs = 6
-                 ): 
-
-        super().__init__(
-                 max_rate = max_rate,
-                pulse_width = pulse_width,
-                 max_sim_time = max_sim_time,
-                 aircraft_config=aircraft_config,
-                 action_bounds = action_bounds,
-                num_inputs = num_inputs
-        )
-
-    def state(self):
-        """ Get the current state 
-        """
-        err_rad = np.array(list(map(math.radians, self.measured_error)))# / math.radians(self.max_rate)
-
-        last_err_rad = np.array(list(map(math.radians, self.last_measured_error)))
-
-        error_delta = (err_rad - last_err_rad)
-        return np.concatenate([err_rad, error_delta]) 
-
-class ContinuousErrDeltaErrEnv2(ContinuousEnv):
-    def __init__(self,  
-                 max_rate = 800, 
-                 pulse_width = 2,
-                 max_sim_time = 30,
-                 aircraft_config=None,
-                 action_bounds = [-1, 1],
-                 num_inputs = 6
-                 ): 
-
-        super().__init__(
-                 max_rate = max_rate,
-                pulse_width = pulse_width,
-                 max_sim_time = max_sim_time,
-                 aircraft_config=aircraft_config,
-                 action_bounds = action_bounds,
-                num_inputs = num_inputs
-        )
-
-    def state(self):
-        """ Get the current state 
-        """
-        err_rad = np.array(list(map(math.radians, self.measured_error)))
-        last_err_rad = np.array(list(map(math.radians, self.last_measured_error)))
-
-        error_delta = (err_rad - last_err_rad)
-        return np.concatenate([err_rad, error_delta]) 
-
-    def compute_reward(self):
-        err_rad = np.array(list(map(math.radians, self.true_error)))
-        return -np.linalg.norm(err_rad)
-
-class ContinuousErrMotorEnv(ContinuousEnv):
-    def __init__(self,  
-                 max_rate = 800, 
-                 pulse_width = 2,
-                 max_sim_time = 30,
-                 aircraft_config=None,
-                 action_bounds = [-1, 1],
-                 num_inputs = 7
-                 ): 
-
-        super().__init__(
-                 max_rate = max_rate,
-                pulse_width = pulse_width,
-                 max_sim_time = max_sim_time,
-                 aircraft_config=aircraft_config,
-                 action_bounds = action_bounds,
-                num_inputs = num_inputs
-        )
-
-    def state(self):
-        """ Get the current state 
-        """
-        err_rad = np.array(list(map(math.radians, self.measured_error))) / math.radians(self.max_rate)
-        last_err_rad = np.array(list(map(math.radians, self.last_measured_error)))
-
-        error_delta = (err_rad - last_err_rad)
-        max_rad_s = 2194
-        vel = self.esc_motor_angular_velocity * 0.104719755 
-        vel_scaled = np.minimum(vel/max_rad_s, np.ones(4))
-        return np.concatenate([err_rad, vel_scaled]) 
 

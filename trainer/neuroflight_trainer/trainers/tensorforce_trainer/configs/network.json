@@ -8,9 +8,5 @@
         "type": "dense",
         "size": 32,
       "activation": "tanh"
-    },
-    {
-        "type": "internal_lstm",
-        "size": 32
     }
 ]

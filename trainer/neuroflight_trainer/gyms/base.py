@@ -11,7 +11,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
                  aircraft_config=None,
                  action_bounds = [0, 1],
                  max_sim_time = 30,
-                 num_inputs = 6
+                 state_fn = None
                  ): 
         """
         Create a training environment in which the desired angular velcity is continuous.
@@ -20,6 +20,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         so the seed will be used for sampling the desired state
         """
 
+        self.state_fn = state_fn
         self.noise_sigma = 0
         print ("AC Config=", aircraft_config)
 
@@ -31,22 +32,22 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.dbg = {}
         self.iteration = 0
 
+        self.max_rpm = 2194 * 9.55
         self.max_sim_time = max_sim_time
 
         # Used to keep track of the outputs so it can be used to 
         # analyze the oscillations
         self.output_history = []
         self.output_history.append(np.zeros(4))
+        self.command_ys = []
         self.y = np.zeros(4)
+        self.last_y = np.zeros(4)
         self.last_omega_target = np.zeros(3)
+        self.gyro = np.zeros(3)
+        self.last_gyro = np.zeros(3)
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
-        self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
-        #self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
-        self.action = self.action_space.low 
-        
-        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(num_inputs,), dtype=np.float32)
 
         # Initialize to some random velocity
         self.omega_target = np.zeros(3)
@@ -56,6 +57,17 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.last_measured_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
         self.imu_angular_velocity_rpy = np.zeros(3)
+
+
+        self.throttle = np.zeros(4)
+        self.last_throttle = np.zeros(4)
+
+        num_inputs = len(self.state_fn(self))
+        self.action_space = spaces.Box(-np.ones(4), np.ones(4), dtype=np.float32)
+        #self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
+        self.action = self.action_space.low 
+        
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(num_inputs,), dtype=np.float32)
 
     def step(self, action):
         self.action = action 
@@ -70,15 +82,35 @@ class BaseEnv(FlightControlEnv, gym.Env):
 
         self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
 
-        self.output_history.append(self.y)
+
+        # XXX New, mix in additional, proportional throttle
+        #min_throttle = 0.16 # this should have the drone hover
+        min_throttle = 0.1 # this should have the drone hover
+        """
+        # This is whats available
+        available_control = 1 - np.max(self.y)
+        if available_control >= min_throttle:
+            # Add the minimum is theres space
+            self.throttle = np.array([min_throttle]*4)
+        else:
+            mix = min_throttle - available_control
+            self.throttle = np.array([mix]*4)
+        """
+        #y = np.minimum(min_throttle + self.y, np.ones(4))
+
+        #self.output_history.append(self.y)
+        self.command_ys.append(self.y)
         self.obs = self.step_sim(self.y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
-        if self.noise_sigma != 0:
-            self.measured_error = self.true_error + self.np_random.normal(0, self.noise_sigma, size=3)
-        else:
-            self.measured_error = self.true_error
+        self.measured_error = self.true_error.copy()
+        self.gyro = self.imu_angular_velocity_rpy.copy()
 
+        if self.noise_sigma != 0:
+            self.gyro += self.np_random.normal(0, self.noise_sigma, size=3)
+            self.measured_error = self.omega_target - self.gyro
+
+        #np.max(np.abs(omega_target))
         done = self.sim_time >= self.max_sim_time
 
 
@@ -87,20 +119,20 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.command_generator()
 
         # call after state is called
-        state = self.state()
+        state = self.state_fn(self)
 
         self.last_measured_error = self.measured_error
         self.last_true_error = self.true_error
         self.iteration += 1
 
+
+        self.last_y = self.y.copy()
+        self.last_gyro = self.gyro.copy()
         return state, reward, done, {}
 
-    def action_to_control_signal(self, action, action_low, action_high):
+    def action_to_control_signal(self, action, action_low, action_high, y_low=0, y_high=1):
         """ Action output is going to be the NN output which if 
         from tanh will be [-1:1] and will need to be converted to [0:1]"""
-
-        y_low = 0
-        y_high = 1
 
         ac = np.clip(action, action_low, action_high)
         return ((y_high - y_low) * (ac - action_low) / (action_high - action_low)) + y_low
@@ -112,14 +144,20 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.true_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
         self.last_omega_target = np.zeros(3)
+        self.last_gyro = np.zeros(3)
+        self.gyro = np.zeros(3)
         self.y = np.zeros(4)
-        self.omega_target = self.sample_target() 
+        self.last_y = np.zeros(4)
+        #self.omega_target = self.sample_target() 
         self.output_history = []
         self.output_history.append(np.zeros(4))
-        self.measured_error = self.omega_target - self.imu_angular_velocity_rpy
-        self.iteration = 0
+        self.command_ys = []
+        #self.iteration = 0
+
+        self.throttle = np.zeros(4)
+        self.last_throttle = np.zeros(4)
         self.obs = super().reset()
-        return self.state()
+        return self.state_fn(self)
 
     def seed(self, seed=None):
         self.np_random, seed = seeding.np_random(seed)
