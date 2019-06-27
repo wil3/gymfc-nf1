@@ -93,7 +93,7 @@ class RewardEnv(BaseEnv):
     def doing_nothing_penalty(self):
         penalty =0 
         # No control signal being used
-        if (self.y == 0).all() and not (self.omega_target == np.zeros(3)).all():
+        if np.sum(self.y == 0) > 2 and not (self.omega_target == np.zeros(3)).all():
             penalty -= 1e9 
         # All high, should only happen on a punch out, not for attitude control
         if (self.y == 1).all():

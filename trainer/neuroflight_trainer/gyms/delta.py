@@ -52,9 +52,11 @@ class DeltaEnv(ContinuousEnv):
 
         reward = np.sum([
             self.doing_nothing_penalty(),
+            #-np.linalg.norm(self.true_error),
             -np.sum(np.abs(self.true_error)**2),
-            -5 * np.average(np.abs(delta)), # decrease the switching
-            -1e6 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) )
+            #-0.5 * np.average(np.abs(delta)), # decrease the switching
+            -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),
+            #-1 * np.sum(self.oversaturation())
         ])
 
         # give a bit of a reward if not maxing out
