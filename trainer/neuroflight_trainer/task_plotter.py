@@ -365,6 +365,15 @@ class TaskPlotter:
             print ("\tAverage Error=", metrics[0])
             print ("\tAverage Motor Output=", metrics[1])
             print ("\tAverage Y delta=", metrics[2])
+
+            """
+	    print ("MAE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*mae, np.average(mae)))
+	    print ("MSE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*mse, np.average(mse)))
+	    print ("IAE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*iae, np.average(iae)))
+	    print ("ISE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*ise, np.average(ise)))
+	    print ("ITAE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*itae, np.average(itae)))
+	    print ("ITSE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*itse, np.average(itse)))
+            """
             #if len(dbg)>0:
             #self.plot_dbg(dbg)
 
@@ -672,6 +681,20 @@ class TaskPlotter:
     def read_cache(self):
         pass
 
+    def mse(self, e, n):
+        return np.sum(np.power(e, 2))/n
+
+    def itae(self, t, e):
+        return np.sum(t * np.abs(e))
+
+    def iae(self, e):
+        return np.sum(np.abs(e))
+
+    def ise(self, e):
+        return np.sum(np.power(e, 2))
+
+    def itse(self, t, e):
+        return np.sum(t * np.power(e, 2))
     def write_cache(self, cache, trial_id):
         data = []
         #print ("Cache=", cache)
@@ -743,6 +766,18 @@ class TaskPlotter:
 
         y_diff = np.average(np.abs(np.diff(actions, axis=0)))
         #print ("\tAverage Y delta=", y_diff)
+	e = desired_rpy - actual_rpy
+
+        """
+        t_total = t[-1] - t[0]
+        mae = self.mae(e, len(e))
+        mse = self.mse(e, len(e))
+        iae = self.iae(e)/t_total
+        ise = self.ise(e)/t_total
+        itae = self.itae(t, e)/t_total
+        itse = self.itse(t, e)/t_total
+        """
+ 
 
         return [np.average(error), np.average(action_total), y_diff]
 

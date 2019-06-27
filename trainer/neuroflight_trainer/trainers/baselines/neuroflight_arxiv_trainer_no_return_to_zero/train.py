@@ -36,7 +36,7 @@ if __name__ == '__main__':
     schedule = "linear"
     #schedule = "constant"
     #step_size = 1e-4
-    step_size = 5.8e-5
+    step_size = 5.5e-5
     #horizon = 1000 
     horizon = 1000
     #horizon = 256 
@@ -44,7 +44,7 @@ if __name__ == '__main__':
     #batchsize = 2028 
     #horizon = 512 
     #batchsize = 2048 
-    epochs = 5 
+    epochs = 3 
     gamma = 0.99
 
     #env_id = "gymfc_ramp_e-de-v1"

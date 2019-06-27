@@ -51,14 +51,16 @@ class DeltaEnv(ContinuousEnv):
         done = self.sim_time >= self.max_sim_time
 
 
+        step_time =  (self.sim_time-self.command_start_time) 
         decay = 1 - self.iteration/self.max_training_steps
         max_percent_threhold = 0.1
         static_threshold = max(10 * decay, 1)
         threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
 
         delta_min_reward = 0
-        if np.linalg.norm(self.true_error) <= threshold:
-            delta_min_reward = 10 * (1 - np.average(np.abs(delta)))
+        if np.linalg.norm(self.true_error) <= threshold and step_time > 0.5:
+            delta_min_reward = 10 * ((0.1**0.2) - np.average(np.abs(delta))**0.2)
+            #print ("+", delta_min_reward)
 
 
         reward = np.sum([
