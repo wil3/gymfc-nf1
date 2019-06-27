@@ -766,7 +766,7 @@ class TaskPlotter:
 
         y_diff = np.average(np.abs(np.diff(actions, axis=0)))
         #print ("\tAverage Y delta=", y_diff)
-	e = desired_rpy - actual_rpy
+        e = desired_rpy - actual_rpy
 
         """
         t_total = t[-1] - t[0]
