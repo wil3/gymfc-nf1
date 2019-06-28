@@ -58,16 +58,26 @@ class DeltaEnv(ContinuousEnv):
         threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
 
         delta_min_reward = 0
+        min_y_reward = 0
         if np.linalg.norm(self.true_error) <= threshold and step_time > 0.5:
-            delta_min_reward = 10 * ((0.1**0.2) - np.average(np.abs(delta))**0.2)
+            delta_min_reward = 100 * ((0.1**0.2) - np.average(np.abs(delta))**0.2)
             #print ("+", delta_min_reward)
+            min_y_reward = 10 * (1 - np.average(self.y))
 
+        #self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy
+
+        # A delta can occur at +- 6
+        rpy_delta = -10 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
 
         reward = np.sum([
-            delta_min_reward,
+            rpy_delta, 
+            #min_y_reward,
+            #delta_min_reward,
+            -1000 * np.average(np.abs(delta)),
+            -10 * np.average(self.y),
             self.doing_nothing_penalty(),
             #-np.linalg.norm(self.true_error),
-            -np.sum(np.abs(self.true_error)**2),
+            -np.sum(np.abs(self.true_error)**2) * step_time,
             #-0.5 * np.average(np.abs(delta)), # decrease the switching
             -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),
             #-1 * np.sum(self.oversaturation())

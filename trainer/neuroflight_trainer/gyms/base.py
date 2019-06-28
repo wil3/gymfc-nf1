@@ -43,7 +43,8 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.y = np.zeros(4)
         self.last_y = np.zeros(4)
         self.last_omega_target = np.zeros(3)
-        self.gyro = np.zeros(3)
+        self.last_imu_angular_velocity_rpy = np.zeros(3) #This is the true value
+        self.gyro = np.zeros(3) # This is the measurement with possible noise 
         self.last_gyro = np.zeros(3)
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
@@ -128,6 +129,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
 
         self.last_y = self.y.copy()
         self.last_gyro = self.gyro.copy()
+        self.last_imu_angular_velocity_rpy = self.imu_angular_velocity_rpy.copy()
         return state, reward, done, {}
 
     def action_to_control_signal(self, action, action_low, action_high, y_low=0, y_high=1):
@@ -145,6 +147,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.last_true_error = np.zeros(3)
         self.last_omega_target = np.zeros(3)
         self.last_gyro = np.zeros(3)
+        self.last_imu_angular_velocity_rpy = np.zeros(3)
         self.gyro = np.zeros(3)
         self.y = np.zeros(4)
         self.last_y = np.zeros(4)
