@@ -11,7 +11,7 @@ class DeltaEnv(ContinuousEnv):
     def __init__(self,  
                  max_rate = 1200, 
                  width = 2,
-                 max_sim_time = 4,
+                 max_sim_time = 60,
                  aircraft_config=None,
                  action_bounds = [0, 1],
                  state_fn = None,
@@ -22,7 +22,7 @@ class DeltaEnv(ContinuousEnv):
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
             #width = width,
-            #max_sim_time = max_sim_time,
+            max_sim_time = max_sim_time,
             state_fn = state_fn,
             max_rate = max_rate
         )
@@ -76,7 +76,7 @@ class DeltaEnv(ContinuousEnv):
             d_delta,
             rpy_delta, 
             -1e5 * np.average(np.abs(delta)),
-            -10 * np.average(self.y),
+            -100 * np.average(self.y),
             -np.sum(np.abs(self.true_error)**2) * step_time,
             self.doing_nothing_penalty(),
             -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),

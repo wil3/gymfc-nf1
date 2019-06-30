@@ -97,11 +97,13 @@ class BaseEnv(FlightControlEnv, gym.Env):
             mix = min_throttle - available_control
             self.throttle = np.array([mix]*4)
         """
-        #y = np.minimum(min_throttle + self.y, np.ones(4))
+        y = np.minimum(min_throttle + self.y, np.ones(4))
 
         #self.output_history.append(self.y)
         self.command_ys.append(self.y)
-        self.obs = self.step_sim(self.y)
+
+        #self.obs = self.step_sim(self.y)
+        self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
         self.measured_error = self.true_error.copy()

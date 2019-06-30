@@ -34,7 +34,11 @@ class ContinuousEnv(RewardEnv):
     def command_generator(self):
         if self.sim_time > self.next_pulse_time:
             self.command_start_time = self.sim_time
-            self.omega_target = self.sample_target()
+
+            if self.np_random.rand() < 0.25:
+                self.omega_target = np.zeros(3)
+            else:
+                self.omega_target = self.sample_target()
             self.next_pulse_time += self.pulse_width
             self.target_reached = np.array([False, False, False])
             self.ts = [] #Track times

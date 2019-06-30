@@ -237,7 +237,7 @@ class TaskPlotter:
 
 
         flight_data = []
-        i=0
+        input_index=0
         all_labels = []
         for d in self.flight_log_dirs:
             #filepath = os.path.join(d, self.flight_log_name)
@@ -298,8 +298,10 @@ class TaskPlotter:
         #####
         # Now plot the collected data
         #####
+        print (all_labels)
         for data in flight_data:
-            labels = all_labels[i]
+            print (input_index, " ", labels)
+            labels = all_labels[input_index]
             (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity, dbg) = data 
 
             accel_xyz = []
@@ -335,8 +337,8 @@ class TaskPlotter:
 
             self.plot_flight(ax, 
                   t,
-                  self.labels[i],
-                  self.colors[i],
+                  self.labels[input_index],
+                  self.colors[input_index],
                   1,
                   actual_rpy,
                   accel_xyz,
@@ -377,7 +379,7 @@ class TaskPlotter:
             #if len(dbg)>0:
             #self.plot_dbg(dbg)
 
-            i+=1
+            input_index+=1
 
             #self.slice_flight(actual_rpy, desired_rpy)
         for i in range(3):
