@@ -29,6 +29,7 @@ class DeltaEnv(ContinuousEnv):
         self.state_memory_size = state_memory_size
         self.max_delta = max_delta
         self.state_history = []
+        self.last_delta = np.zeros(4)
         
     def step(self, action):
         self.action = action 
@@ -69,7 +70,10 @@ class DeltaEnv(ContinuousEnv):
         # A delta can occur at +- 6
         rpy_delta = -10 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
 
+        d_delta = -1e4 * np.sum(np.abs(delta - self.last_delta))
+
         reward = np.sum([
+            d_delta,
             rpy_delta, 
             #min_y_reward,
             #delta_min_reward,
@@ -100,6 +104,7 @@ class DeltaEnv(ContinuousEnv):
         self.iteration += 1
 
         self.last_y = self.y.copy()
+        self.last_delta = delta.copy()
 
         self.dbg = {
             "ac": action,

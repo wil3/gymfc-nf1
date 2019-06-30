@@ -36,7 +36,7 @@ if __name__ == '__main__':
     schedule = "linear"
     #schedule = "constant"
     #step_size = 1e-4
-    step_size = 5.5e-5
+    step_size = 5.8e-5
     #horizon = 1000 
     horizon = 1000
     #horizon = 256 
