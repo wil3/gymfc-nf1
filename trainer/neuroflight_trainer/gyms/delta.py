@@ -68,23 +68,18 @@ class DeltaEnv(ContinuousEnv):
         #self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy
 
         # A delta can occur at +- 6
-        rpy_delta = -10 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
+        rpy_delta = -100 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
 
-        d_delta = -1e4 * np.sum(np.abs(delta - self.last_delta))
+        d_delta = -1e5 * np.sum(np.abs(delta - self.last_delta))
 
         reward = np.sum([
             d_delta,
             rpy_delta, 
-            #min_y_reward,
-            #delta_min_reward,
-            -1e4 * np.average(np.abs(delta)),
+            -1e5 * np.average(np.abs(delta)),
             -10 * np.average(self.y),
-            self.doing_nothing_penalty(),
-            #-np.linalg.norm(self.true_error),
             -np.sum(np.abs(self.true_error)**2) * step_time,
-            #-0.5 * np.average(np.abs(delta)), # decrease the switching
+            self.doing_nothing_penalty(),
             -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),
-            #-1 * np.sum(self.oversaturation())
         ])
 
         # give a bit of a reward if not maxing out
