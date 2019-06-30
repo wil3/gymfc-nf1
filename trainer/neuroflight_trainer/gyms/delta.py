@@ -73,7 +73,7 @@ class DeltaEnv(ContinuousEnv):
             rpy_delta, 
             #min_y_reward,
             #delta_min_reward,
-            -1000 * np.average(np.abs(delta)),
+            -1e4 * np.average(np.abs(delta)),
             -10 * np.average(self.y),
             self.doing_nothing_penalty(),
             #-np.linalg.norm(self.true_error),
