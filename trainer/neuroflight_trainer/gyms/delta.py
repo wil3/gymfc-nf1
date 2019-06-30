@@ -76,12 +76,15 @@ class DeltaEnv(ContinuousEnv):
         min_delta = 0
 
         if step_time > 0.2: # Safe to assume passed on measured data
-            d_rpy = -1e3 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy))
-            d_delta = -1e5 * np.sum(np.abs(delta - self.last_delta))
-            min_delta = -1e5 * np.average(np.abs(delta)) # This should go to zero
 
+            # Keep minimizing the worst
+            d_rpy = -1e3 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy))
+            d_delta = -1e5 * np.max(np.abs(delta - self.last_delta))
+            min_delta = -1e5 * np.max(np.abs(delta)) # This should go to zero
+
+            # For output, we want to bring on average down
             if (self.omega_target == np.zeros(3)).all():
-                min_y = -1e4 * np.average(self.y)
+                min_y = -1e6 * np.average(self.y)
             else:
                 min_y = -50 * np.average(self.y)
 
