@@ -300,7 +300,6 @@ class TaskPlotter:
         #####
         print (all_labels)
         for data in flight_data:
-            print (input_index, " ", labels)
             labels = all_labels[input_index]
             (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity, dbg) = data 
 

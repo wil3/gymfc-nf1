@@ -80,7 +80,7 @@ register(
     kwargs={
         "max_rate": 800,
         "state_fn":state_error_deltaerror_y,
-        "action_bounds":[-2, 2],
+        "action_bounds":[-1, 1],
         "max_delta":0.1,
         "state_memory_size": 1,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",

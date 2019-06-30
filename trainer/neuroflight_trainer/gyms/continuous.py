@@ -122,6 +122,7 @@ class ContinuousEnv(RewardEnv):
         """
         mask = np.zeros(3)
         mask[self.np_random.randint(0, 3)] = 1
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
+        #return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
+        return np.array([self.max_rate]*3) * self.np_random.choice([0,1], size=3) * self.np_random.choice([-1,1], size=3)
 
 

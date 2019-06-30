@@ -41,7 +41,9 @@ class DeltaEnv(ContinuousEnv):
         self.y = np.clip(self.y + delta, 0, 1) 
         #print ("Y=", self.y, " Delta=", delta)
         self.command_ys.append(self.y)
-        self.obs = self.step_sim(self.y)
+        min_throttle = 0.1 # this should have the drone hover
+        y = np.minimum(min_throttle + self.y, np.ones(4))
+        self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
         if self.noise_sigma != 0:
@@ -68,19 +70,38 @@ class DeltaEnv(ContinuousEnv):
         #self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy
 
         # A delta can occur at +- 6
-        rpy_delta = -100 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
+        d_rpy = 0
+        d_delta = 0
+        min_y = 0
+        min_delta = 0
 
-        d_delta = -1e5 * np.sum(np.abs(delta - self.last_delta))
+        if step_time > 0.2: # Safe to assume passed on measured data
+            d_rpy = -1e3 * np.sum(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy))
+            d_delta = -1e5 * np.sum(np.abs(delta - self.last_delta))
+            min_delta = -1e5 * np.average(np.abs(delta)) # This should go to zero
 
-        reward = np.sum([
-            d_delta,
-            rpy_delta, 
-            -1e5 * np.average(np.abs(delta)),
-            -100 * np.average(self.y),
-            -np.sum(np.abs(self.true_error)**2) * step_time,
+            if (self.omega_target == np.zeros(3)).all():
+                min_y = -1e4 * np.average(self.y)
+            else:
+                min_y = -50 * np.average(self.y)
+
+        rewards = [
+
+            # These should go to zero at end of step
+            d_rpy,
+            d_delta, 
+            min_y,
+            min_delta,
+
+            # reduce error
+            -np.sum(np.abs(self.true_error)**2), # * step_time,
+
+            # things that should never happen
             self.doing_nothing_penalty(),
             -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),
-        ])
+        ]
+        #print (rewards)
+        reward = np.sum(rewards)
 
         # give a bit of a reward if not maxing out
         #reward += (20 * np.sum(self.max_delta - delta))

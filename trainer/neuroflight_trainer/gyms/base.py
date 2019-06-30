@@ -86,7 +86,6 @@ class BaseEnv(FlightControlEnv, gym.Env):
 
         # XXX New, mix in additional, proportional throttle
         #min_throttle = 0.16 # this should have the drone hover
-        min_throttle = 0.1 # this should have the drone hover
         """
         # This is whats available
         available_control = 1 - np.max(self.y)
@@ -97,6 +96,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
             mix = min_throttle - available_control
             self.throttle = np.array([mix]*4)
         """
+        min_throttle = 0.1 # this should have the drone hover
         y = np.minimum(min_throttle + self.y, np.ones(4))
 
         #self.output_history.append(self.y)
