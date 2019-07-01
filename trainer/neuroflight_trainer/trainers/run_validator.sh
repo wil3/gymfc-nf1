@@ -9,7 +9,7 @@ mkdir -p $VALIDATION_RESULTS_DIR
 SDF="/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
 NUM_TRIALS=1
 #GYM="gymfc_continuous_e-de-v1"
-GYM="gymfc_delta-v1"
+GYM="gymfc_delta-v2"
 #GYM="gymfc-v1"
 #GYM="gymfc_ref2-v2"
 #GYM="gymfc_ref_beta-v2"

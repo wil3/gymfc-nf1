@@ -89,8 +89,31 @@ class RewardEnv(BaseEnv):
             -oversaturation_coef * np.sum(self.oversaturation_high()),
             oscil,
         ])
-
     def doing_nothing_penalty(self):
+        penalty =0 
+        # No control signal being used
+
+    
+    
+        # If new command and the output has not changed penalize
+        if not (self.last_omega_target == self.omega_target).all():
+            # if there is a new command and the agent
+            # never changes the output then penalize
+            if (self.last_command_y == self.y).all() and not self.command_did_change: 
+                penalty -= 1e9 
+            else:
+                self.command_did_change = True
+
+
+        # These always apply
+        if np.sum(self.y == 0) > 2 and not (self.omega_target == np.zeros(3)).all():
+            penalty -= 1e9 
+        # All high, should only happen on a punch out, not for attitude control
+        if (self.y == 1).all():
+            penalty -= 1e9
+        return penalty
+
+    def doing_nothing_penalty2(self):
         penalty =0 
         # No control signal being used
         if np.sum(self.y == 0) > 2 and not (self.omega_target == np.zeros(3)).all():

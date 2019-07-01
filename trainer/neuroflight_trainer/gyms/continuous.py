@@ -30,15 +30,24 @@ class ContinuousEnv(RewardEnv):
         self.step_max_y = np.zeros(4)
         self.step_min_y = np.ones(4) 
         self.in_band_step_counter = 0
+        self.last_omega_target = np.zeros(4)
+        self.last_command_y = np.zeros(4)
+        self.command_did_change = False
 
     def command_generator(self):
         if self.sim_time > self.next_pulse_time:
             self.command_start_time = self.sim_time
 
+            """
             if self.np_random.rand() < 0.25:
                 self.omega_target = np.zeros(3)
             else:
                 self.omega_target = self.sample_target()
+            """
+            self.command_did_change = False
+            self.last_command_y = self.y.copy()
+            self.last_omega_target = self.omega_target.copy()
+            self.omega_target = self.sample_target()
             self.next_pulse_time += self.pulse_width
             self.target_reached = np.array([False, False, False])
             self.ts = [] #Track times
@@ -106,7 +115,10 @@ class ContinuousEnv(RewardEnv):
     def reset(self):
         self.first_step = True
         self.next_pulse_time = self.pulse_width
+        self.last_omega_target = np.zeros(4)
         self.omega_target = self.sample_target()
+        self.last_command_y = np.zeros(4)
+        self.command_did_change = False
         return super().reset()
 
     def sample_target(self):
@@ -122,7 +134,7 @@ class ContinuousEnv(RewardEnv):
         """
         mask = np.zeros(3)
         mask[self.np_random.randint(0, 3)] = 1
-        #return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
-        return np.array([self.max_rate]*3) * self.np_random.choice([0,1], size=3) * self.np_random.choice([-1,1], size=3)
+        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
+        #return np.array([self.max_rate]*3) * self.np_random.choice([0,1], size=3) * self.np_random.choice([-1,1], size=3)
 
 

@@ -17,6 +17,8 @@ class DeltaEnv(ContinuousEnv):
                  state_fn = None,
                  max_delta = 0.1,
                  state_memory_size = 1,
+                 pulse_width = 2,
+                 version = 1
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
@@ -24,8 +26,10 @@ class DeltaEnv(ContinuousEnv):
             #width = width,
             max_sim_time = max_sim_time,
             state_fn = state_fn,
-            max_rate = max_rate
+            max_rate = max_rate,
+            pulse_width = pulse_width
         )
+        self.version = version
         self.state_memory_size = state_memory_size
         self.max_delta = max_delta
         self.state_history = []
@@ -37,10 +41,28 @@ class DeltaEnv(ContinuousEnv):
             seed = int(time.time()* 1e6) 
             self.seed(seed)
 
-        delta = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1], y_low=-self.max_delta, y_high=self.max_delta)
+        delta = np.zeros(4)
+        if self.version == 2:
+            ac = np.clip(action, -1, 1)
+            i = 0
+            for a in ac:
+                if -0.5 < a and a < 0.5: # -0.5 < a < 0.5
+                    delta[i] = 0
+                elif a <= -0.5:
+                    a += 0.5
+                    delta[i] = -self.action_to_control_signal(np.abs(a), 0, 0.5, y_low=0, y_high=self.max_delta)
+
+                elif a >= 0.5:
+                    a -= 0.5
+                    delta[i] = self.action_to_control_signal(np.abs(a), 0, 0.5, y_low=0, y_high=self.max_delta)
+                i+= 1
+            #print ("Ac=", action, " Delta=", delta)
+        else:
+            delta = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1], y_low=-self.max_delta, y_high=self.max_delta)
         self.y = np.clip(self.y + delta, 0, 1) 
         #print ("Y=", self.y, " Delta=", delta)
         self.command_ys.append(self.y)
+
         min_throttle = 0.1 # this should have the drone hover
         y = np.minimum(min_throttle + self.y, np.ones(4))
         self.obs = self.step_sim(y)
@@ -75,10 +97,10 @@ class DeltaEnv(ContinuousEnv):
         min_y = 0
         min_delta = 0
 
+        """
         if step_time > 0.2: # Safe to assume passed on measured data
 
             # Keep minimizing the worst
-            d_rpy = -1e3 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy))
             d_delta = -1e5 * np.max(np.abs(delta - self.last_delta))
             min_delta = -1e5 * np.max(np.abs(delta)) # This should go to zero
 
@@ -88,6 +110,10 @@ class DeltaEnv(ContinuousEnv):
             else:
                 min_y = -50 * np.average(self.y)
 
+        """
+        #d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
+        #min_y = -1e3 * np.average(self.y)# * step_time
+        
         rewards = [
 
             # These should go to zero at end of step
@@ -97,7 +123,7 @@ class DeltaEnv(ContinuousEnv):
             min_delta,
 
             # reduce error
-            -np.sum(np.abs(self.true_error)**2), # * step_time,
+            -np.sum(np.abs(self.true_error)**2),# * step_time,
 
             # things that should never happen
             self.doing_nothing_penalty(),
