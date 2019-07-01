@@ -94,15 +94,17 @@ class RewardEnv(BaseEnv):
         # No control signal being used
 
     
+        step_time =  (self.sim_time-self.command_start_time) 
     
         # If new command and the output has not changed penalize
         if not (self.last_omega_target == self.omega_target).all():
             # if there is a new command and the agent
             # never changes the output then penalize
-            if (self.last_command_y == self.y).all() and not self.command_did_change: 
-                penalty -= 1e9 
-            else:
-                self.command_did_change = True
+            if step_time > self.stepsize*2: 
+                if (self.last_command_y == self.y).all() and not self.command_did_change: 
+                    penalty -= 1e9 
+                else:
+                    self.command_did_change = True
 
 
         # These always apply

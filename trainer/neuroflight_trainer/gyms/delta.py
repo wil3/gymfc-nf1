@@ -35,6 +35,9 @@ class DeltaEnv(ContinuousEnv):
         self.state_history = []
         self.last_delta = np.zeros(4)
         
+        self.distance = np.zeros(3)
+        self.last_distance = np.zeros(3)
+
     def step(self, action):
         self.action = action 
         if not self.np_random:
@@ -42,7 +45,7 @@ class DeltaEnv(ContinuousEnv):
             self.seed(seed)
 
         delta = np.zeros(4)
-        if self.version == 2:
+        if self.version >= 2:
             ac = np.clip(action, -1, 1)
             i = 0
             for a in ac:
@@ -68,6 +71,8 @@ class DeltaEnv(ContinuousEnv):
         self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
+        self.distance = np.linalg.norm(self.true_error)
+
         if self.noise_sigma != 0:
             self.measured_error = self.true_error + self.np_random.normal(0, self.noise_sigma, size=3)
         else:
@@ -113,11 +118,14 @@ class DeltaEnv(ContinuousEnv):
         """
         #d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
         if (self.omega_target == np.zeros(3)).all():
-            min_y = -1e3 *  np.average(self.y)# * step_time
+            # At rpy=0, this can go to zero because
+            # we have the min throttle that should keep it 
+            # balanced
+            min_y = -1e6 *  np.max(self.y)# * step_time
         else:
-            min_y = -100 * np.average(self.y)
+            min_y = -10 * np.average(self.y)
         
-        min_ac = -100 * np.average(self.action)
+        min_ac = -5 * np.average(self.action)
 
         rewards = [
 
@@ -152,6 +160,7 @@ class DeltaEnv(ContinuousEnv):
         # call after state is called
         state = self.state_fn(self)
 
+        self.last_distance = self.distance.copy()
         self.last_measured_error = self.measured_error
         self.last_true_error = self.true_error
         self.iteration += 1
@@ -165,6 +174,8 @@ class DeltaEnv(ContinuousEnv):
         }
         return state, reward, done, self.dbg
 
+    def reward2(self):
+         self.last_distance - self.distance 
 
     def reset(self):
         self.state_history = []

@@ -65,7 +65,7 @@ register(
     id="gymfc_delta-v2",
     entry_point='neuroflight_trainer.gyms.delta:DeltaEnv',
     kwargs={
-        "max_rate": 800,
+        "max_rate": 600,
         "state_fn":state_error_deltaerror_y,
         "action_bounds":[-1, 1],
         "max_delta":0.1,
