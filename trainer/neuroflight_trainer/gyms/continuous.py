@@ -38,16 +38,18 @@ class ContinuousEnv(RewardEnv):
         if self.sim_time > self.next_pulse_time:
             self.command_start_time = self.sim_time
 
-            """
+            self.command_did_change = False
+            self.last_command_y = self.y.copy()
+            self.last_omega_target = self.omega_target.copy()
+
             if self.np_random.rand() < 0.25:
                 self.omega_target = np.zeros(3)
             else:
                 self.omega_target = self.sample_target()
-            """
-            self.command_did_change = False
-            self.last_command_y = self.y.copy()
-            self.last_omega_target = self.omega_target.copy()
-            self.omega_target = self.sample_target()
+
+
+
+            #self.omega_target = self.sample_target()
             self.next_pulse_time += self.pulse_width
             self.target_reached = np.array([False, False, False])
             self.ts = [] #Track times

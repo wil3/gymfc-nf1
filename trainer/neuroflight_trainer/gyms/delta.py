@@ -112,8 +112,13 @@ class DeltaEnv(ContinuousEnv):
 
         """
         #d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
-        #min_y = -1e3 * np.average(self.y)# * step_time
+        if (self.omega_target == np.zeros(3)).all():
+            min_y = -1e3 *  np.average(self.y)# * step_time
+        else:
+            min_y = -100 * np.average(self.y)
         
+        min_ac = -100 * np.average(self.action)
+
         rewards = [
 
             # These should go to zero at end of step
@@ -121,6 +126,9 @@ class DeltaEnv(ContinuousEnv):
             d_delta, 
             min_y,
             min_delta,
+
+
+            min_ac,
 
             # reduce error
             -np.sum(np.abs(self.true_error)**2),# * step_time,
