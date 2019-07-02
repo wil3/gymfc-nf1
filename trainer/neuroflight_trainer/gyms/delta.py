@@ -126,6 +126,7 @@ class DeltaEnv(ContinuousEnv):
             #min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
+        min_ac = 0
         #min_ac = -5 * np.average(self.action)
 
         rewards = [
