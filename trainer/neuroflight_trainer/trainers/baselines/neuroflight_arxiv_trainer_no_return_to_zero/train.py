@@ -44,7 +44,7 @@ if __name__ == '__main__':
     #batchsize = 2028 
     #horizon = 512 
     #batchsize = 2048 
-    epochs = 5 
+    epochs = 3 
     gamma = 0.99
 
     #env_id = "gymfc_ramp_e-de-v1"
@@ -52,13 +52,13 @@ if __name__ == '__main__':
     #env_id = "gymfc_continuous_e-de-v1"
     #env_id = "gymfc_iter_e-de-v1"
     #env_id = "gymfc_iter_e-q-v1"
-    env_id = "gymfc_delta-v2"
+    env_id = "gymfc_delta-v3"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
 
-    env.noise_sigma = 3 
-    #env.noise_sigma = 1
+    #env.noise_sigma = 3 
+    env.noise_sigma = 1
 
     train(
         env, 

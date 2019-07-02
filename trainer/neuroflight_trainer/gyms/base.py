@@ -58,7 +58,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.last_measured_error = np.zeros(3)
         self.last_true_error = np.zeros(3)
         self.imu_angular_velocity_rpy = np.zeros(3)
-
+        self.imu_orientation_quat = np.array([0, 0, 0, 1])
 
         self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)

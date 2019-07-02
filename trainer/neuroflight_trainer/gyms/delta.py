@@ -123,11 +123,11 @@ class DeltaEnv(ContinuousEnv):
             # balanced
             min_y = -1e6 *  np.max(self.y)# * step_time
         else:
-            #min_y = -10 * np.average(self.y) # -10 ... 0
+            min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
         min_ac = 0
-        #min_ac = -5 * np.average(self.action)
+        min_ac = -5 * np.average(self.action)
 
         rewards = [
 
@@ -144,7 +144,9 @@ class DeltaEnv(ContinuousEnv):
             -np.sum(np.abs(self.true_error)**2),# * step_time,
 
             # things that should never happen
+            # Need this or it wont train
             self.doing_nothing_penalty(),
+            # Need this otherwise itll skyrocket off 
             -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),
         ]
         #print (rewards)

@@ -13,6 +13,33 @@ def state_error_deltaerror_y(local):
     error_delta = (err_rad - last_err_rad)
     return np.concatenate([err_rad, error_delta, local.y]) 
 
+def state_error_deltaerror_y_deltaomega(local):
+    err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)
+    last_err_rad = np.array(list(map(math.radians, local.last_measured_error)))
+    error_delta = (err_rad - last_err_rad)
+
+    omega = np.array(list(map(math.radians, local.gyro)))# / math.radians(self.max_rate)
+    last_omega = np.array(list(map(math.radians, local.last_gyro)))
+
+    deltaomega = omega - last_omega
+    return np.concatenate([err_rad, error_delta, local.y, deltaomega]) 
+
+def state_error_deltaerror_omega_y_q(local):
+    err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)
+    last_err_rad = np.array(list(map(math.radians, local.last_measured_error)))
+    error_delta = (err_rad - last_err_rad)
+    omega = np.array(list(map(math.radians, local.gyro)))# / math.radians(self.max_rate)
+    q = local.imu_orientation_quat
+    return np.concatenate([err_rad, error_delta, local.y, omega, q]) 
+
+def state_error_deltaerror_y_q(local):
+    err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)
+    last_err_rad = np.array(list(map(math.radians, local.last_measured_error)))
+    error_delta = (err_rad - last_err_rad)
+    omega = np.array(list(map(math.radians, local.gyro)))# / math.radians(self.max_rate)
+    q = local.imu_orientation_quat
+    return np.concatenate([err_rad, error_delta, local.y, q]) 
+
 def state_error_y_omega(local):
     err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)
     omega = np.array(list(map(math.radians, local.gyro)))# / math.radians(self.max_rate)
