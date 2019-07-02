@@ -123,9 +123,10 @@ class DeltaEnv(ContinuousEnv):
             # balanced
             min_y = -1e6 *  np.max(self.y)# * step_time
         else:
-            min_y = -10 * np.average(self.y)
+            #min_y = -10 * np.average(self.y) # -10 ... 0
+            pass
         
-        min_ac = -5 * np.average(self.action)
+        #min_ac = -5 * np.average(self.action)
 
         rewards = [
 

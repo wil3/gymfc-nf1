@@ -35,16 +35,16 @@ if __name__ == '__main__':
     ckpt_freq = 100000
     schedule = "linear"
     #schedule = "constant"
-    step_size = 7e-5
+    step_size = 9e-5
     #step_size = 5e-5
-    horizon = 2000 
+    horizon = 1000 
     #horizon = 2000
     #horizon = 256 
     batchsize = 256 
     #batchsize = 2028 
     #horizon = 512 
     #batchsize = 2048 
-    epochs = 4 
+    epochs = 3 
     gamma = 0.99
 
     #env_id = "gymfc_ramp_e-de-v1"
