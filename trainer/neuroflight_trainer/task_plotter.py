@@ -357,6 +357,8 @@ class TaskPlotter:
                     ax[-1].plot(t, nn_output[:,i])
                 ax[-1].axhline(1)
                 ax[-1].axhline(-1)
+                ax[-1].axhline(0.5, linestyle="--")
+                ax[-1].axhline(-0.5,linestyle="--" )
 
             #self.damping_ratio(ax, actual_rpy, desired_rpy)
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)

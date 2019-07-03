@@ -83,17 +83,28 @@ class DeltaEnv(ContinuousEnv):
 
         step_time =  (self.sim_time-self.command_start_time) 
         decay = 1 - self.iteration/self.max_training_steps
-        max_percent_threhold = 0.1
+        max_percent_threhold = 0.05
         static_threshold = max(10 * decay, 1)
-        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
+
+        #threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
+        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold , np.linalg.norm([5]*3))
 
         delta_min_reward = 0
         min_y_reward = 0
-        if np.linalg.norm(self.true_error) <= threshold and step_time > 0.5:
+        min_ac = 0
+        if np.linalg.norm(self.true_error) <= threshold:# and step_time > 0.5:
             delta_min_reward = 100 * ((0.1**0.2) - np.average(np.abs(delta))**0.2)
             #print ("+", delta_min_reward)
             min_y_reward = 10 * (1 - np.average(self.y))
 
+            # want to min this
+            #min_ac = 10 * (1 - np.min(np.average(np.abs(self.action)), 1)**0.4)
+            min_ac = 1000 * ((self.action > -0.5) & (self.action < 0.5)).all()
+        else:
+            # The reason this was giving good performance before was 
+            # the action can be negative so this actually
+            # gave a positive reward if the action when negative
+            min_ac = -5 * np.average(self.action)
         #self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy
 
         # A delta can occur at +- 6
@@ -116,6 +127,7 @@ class DeltaEnv(ContinuousEnv):
                 min_y = -50 * np.average(self.y)
 
         """
+        # With this now as the state this could help
         #d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
         if (self.omega_target == np.zeros(3)).all():
             # At rpy=0, this can go to zero because
@@ -126,9 +138,15 @@ class DeltaEnv(ContinuousEnv):
             min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
-        min_ac = 0
-        min_ac = -5 * np.average(self.action)
 
+
+        # Need this otherwise itll skyrocket off 
+        # Why rewards are decreasing overtime is because
+        # the agent ends up maxing this out in the very beginning
+        # which then gets hit with a huge penalty, this can affect training
+        #
+        oversaturation_penalty = -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) )# * step_time
+        #oversaturation_penalty = 0
         rewards = [
 
             # These should go to zero at end of step
@@ -146,8 +164,7 @@ class DeltaEnv(ContinuousEnv):
             # things that should never happen
             # Need this or it wont train
             self.doing_nothing_penalty(),
-            # Need this otherwise itll skyrocket off 
-            -1e9 *  np.sum(np.maximum((self.y + delta) - np.ones(4), np.zeros(4)) ),
+            oversaturation_penalty,
         ]
         #print (rewards)
         reward = np.sum(rewards)

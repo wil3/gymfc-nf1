@@ -52,7 +52,7 @@ if __name__ == '__main__':
     #env_id = "gymfc_continuous_e-de-v1"
     #env_id = "gymfc_iter_e-de-v1"
     #env_id = "gymfc_iter_e-q-v1"
-    env_id = "gymfc_delta-v3"
+    env_id = "gymfc_delta-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
