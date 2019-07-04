@@ -156,11 +156,13 @@ class DeltaEnv(ContinuousEnv):
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balanced
-            min_y = -1e6 *  np.max(self.y)# * step_time
+            #min_y = -1e6 *  np.max(self.y)# * step_time
+            pass
         else:
             #min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
+        min_y = -10 * np.average(self.y) # -10 ... 0
 
 
         # Need this otherwise itll skyrocket off 
@@ -189,7 +191,8 @@ class DeltaEnv(ContinuousEnv):
             self.doing_nothing_penalty(),
             oversaturation_penalty,
         ]
-        #print (rewards)
+        if (self.omega_target == np.zeros(3)).all():
+            print ("t=", self.sim_time, " ", rewards)
         reward = np.sum(rewards)
 
         # give a bit of a reward if not maxing out

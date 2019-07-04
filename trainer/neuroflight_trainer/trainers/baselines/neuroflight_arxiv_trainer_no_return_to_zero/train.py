@@ -37,10 +37,10 @@ if __name__ == '__main__':
     #schedule = "constant"
     step_size = 5e-5
     #step_size = 5e-5
-    horizon = 512 
+    horizon = 2048 
     #horizon = 2000
     #horizon = 256 
-    batchsize = 64 
+    batchsize = 1024 
     #batchsize = 2028 
     #horizon = 512 
     #batchsize = 2048 

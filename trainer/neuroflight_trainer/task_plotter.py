@@ -552,7 +552,7 @@ class TaskPlotter:
             trial_id = os.path.basename(os.path.abspath(os.path.join(flight_log_dir, "..")))
             cache_filename = hashlib.sha256(trial_id.encode()).hexdigest() + ".cache"
             cache_filepath = os.path.join("/tmp", cache_filename)
-            #print ("Checking for cache at ", cache_filepath)
+            print ("Checking for cache at ", cache_filepath)
             if os.path.isfile(cache_filepath):
                 #print ("Found cache file for ", trial_id)
                 # Cache entry
