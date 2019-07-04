@@ -157,7 +157,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.output_history = []
         self.output_history.append(np.zeros(4))
         self.command_ys = []
-        #self.iteration = 0
+        self.iteration = 0
 
         self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)

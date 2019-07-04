@@ -83,15 +83,16 @@ class DeltaEnv(ContinuousEnv):
 
         step_time =  (self.sim_time-self.command_start_time) 
         decay = 1 - self.iteration/self.max_training_steps
-        max_percent_threhold = 0.05
+        max_percent_threhold = 0.1
         static_threshold = max(10 * decay, 1)
 
         #threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold * decay, np.linalg.norm([static_threshold]*3))
-        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold , np.linalg.norm([5]*3))
+        threshold = max(np.linalg.norm(self.omega_target) * max_percent_threhold , np.linalg.norm([10]*3))
 
         delta_min_reward = 0
         min_y_reward = 0
         min_ac = 0
+        """
         if np.linalg.norm(self.true_error) <= threshold:# and step_time > 0.5:
             delta_min_reward = 100 * ((0.1**0.2) - np.average(np.abs(delta))**0.2)
             #print ("+", delta_min_reward)
@@ -104,7 +105,27 @@ class DeltaEnv(ContinuousEnv):
             # The reason this was giving good performance before was 
             # the action can be negative so this actually
             # gave a positive reward if the action when negative
-            min_ac = -5 * np.average(self.action)
+            # min_ac = -5 * np.average(self.action)
+            pass
+        """
+        min_ac -= 5 * np.average(np.abs(self.action))
+
+        #print ("Ac=", self.action)
+        #if step_time < 0.3:
+        #    idx_high = (self.action >= 0.5)
+
+
+
+        # The agent needs to apply negative output, help them go down
+        if self.overshoot(amount_over = np.abs(self.omega_target)*0.3).any():
+            a = self.action.copy()
+            above_half = a[a >= 0.5]
+            if len(above_half) > 0:
+                min_ac -= np.average(above_half) * (self.pulse_width - step_time)
+            #min_ac -= 5 * np.average(np.maximum(self.action, np.zeros(4)))
+
+            #print ("Overshoot", min_ac)
+
         #self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy
 
         # A delta can occur at +- 6
@@ -128,14 +149,16 @@ class DeltaEnv(ContinuousEnv):
 
         """
         # With this now as the state this could help
-        #d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
+        #if self.version == 3:
+        #    d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
+
         if (self.omega_target == np.zeros(3)).all():
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balanced
             min_y = -1e6 *  np.max(self.y)# * step_time
         else:
-            min_y = -10 * np.average(self.y) # -10 ... 0
+            #min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
 
@@ -159,7 +182,7 @@ class DeltaEnv(ContinuousEnv):
             min_ac,
 
             # reduce error
-            -np.sum(np.abs(self.true_error)**2),# * step_time,
+            -np.sum(np.abs(self.true_error)**2) * step_time,
 
             # things that should never happen
             # Need this or it wont train

@@ -7,7 +7,7 @@ VALIDATION_RESULTS_DIR="$TRIAL_DIR/validation"
 mkdir -p $VALIDATION_RESULTS_DIR
 
 SDF="/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
-NUM_TRIALS=5
+NUM_TRIALS=1
 #GYM="gymfc_continuous_e-de-v1"
 GYM="gymfc_delta-v2"
 #GYM="gymfc-v1"

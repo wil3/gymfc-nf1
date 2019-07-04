@@ -47,6 +47,14 @@ class ContinuousEnv(RewardEnv):
             else:
                 self.omega_target = self.sample_target()
 
+            """
+            if (self.omega_target == np.zeros(3)).all():
+                self.omega_target = self.sample_target()
+            else:
+                self.omega_target = np.zeros(3)
+            """
+
+
 
 
             #self.omega_target = self.sample_target()

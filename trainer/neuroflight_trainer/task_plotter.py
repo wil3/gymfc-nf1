@@ -349,16 +349,18 @@ class TaskPlotter:
                   throttle = throttle,
                  desired_rpy = desired_rpy
                  )
+
+            linestyles = [":", "-", "-.", "--"]
             if len(delta) > 0:
                 for i in range(4):
-                    ax[-2].plot(t, delta[:,i])
+                    ax[-2].plot(t, delta[:,i], linestyle=linestyles[i])#, color=self.colors[input_index])
             if len(nn_output) > 0:
                 for i in range(4):
-                    ax[-1].plot(t, nn_output[:,i])
+                    ax[-1].plot(t, nn_output[:,i], linestyle=linestyles[i])#, color= self.colors[input_index])
                 ax[-1].axhline(1)
                 ax[-1].axhline(-1)
-                ax[-1].axhline(0.5, linestyle="--")
-                ax[-1].axhline(-0.5,linestyle="--" )
+                ax[-1].axhline(0.5, linestyle="--", color='k')
+                ax[-1].axhline(-0.5,linestyle="--",color='k' )
 
             #self.damping_ratio(ax, actual_rpy, desired_rpy)
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
@@ -674,6 +676,8 @@ class TaskPlotter:
             metric_index = data_indices[i]
             ax[i].set_ylabel(ylabels[metric_index])
         # Since we have a shcared X axis, set the last one
+        
+        ax[-1].set_yscale('symlog')
         ax[-1].set_xlabel("Timesteps")
 
         for i in range(len(self.labels)):
@@ -1011,7 +1015,7 @@ class TaskPlotter:
         if len(rewards) > 0:
             ax[subplot_index].set_ylabel("Rewards")
             ax[subplot_index].plot(t, rewards)
-
+            ax[subplot_index].set_yscale('symlog')
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('input', nargs="+", help='Single file or directory')

@@ -134,8 +134,10 @@ class RewardEnv(BaseEnv):
         ac = np.maximum(self.action, np.zeros(4))
         return np.maximum(ac - np.ones(4), np.zeros(4))
 
-    def overshoot(self):
-        overshot = ((np.abs(self.imu_angular_velocity_rpy) > (np.abs(self.omega_target)) ) &
+    def overshoot(self, amount_over=np.zeros(3)):
+
+        """ Return boolean array size 3 for roll pitch yaw indicating if overshoot """
+        overshot = ((np.abs(self.imu_angular_velocity_rpy) + amount_over > (np.abs(self.omega_target)) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
         return overshot
 
