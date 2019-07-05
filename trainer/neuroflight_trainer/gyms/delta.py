@@ -108,7 +108,7 @@ class DeltaEnv(ContinuousEnv):
             # min_ac = -5 * np.average(self.action)
             pass
         """
-        min_ac -= 5 * np.average(np.abs(self.action))
+        min_ac -= 10 * np.average(np.abs(self.action))
 
         #print ("Ac=", self.action)
         #if step_time < 0.3:
@@ -151,8 +151,8 @@ class DeltaEnv(ContinuousEnv):
         # With this now as the state this could help
         if self.version == 3:
             #if step_time > 0.2:    
-            percent = np.min(np.average(np.abs(self.true_error))/self.max_rate, 1)   
-            d_rpy = -1e3 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * (1-percent)
+            percent = min(np.average(np.abs(self.true_error))/self.max_rate, 1)   
+            #d_rpy = -1e3 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * (1-percent)
 
         if (self.omega_target == np.zeros(3)).all():
             # At rpy=0, this can go to zero because
