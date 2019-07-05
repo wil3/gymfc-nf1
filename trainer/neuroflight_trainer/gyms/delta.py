@@ -161,7 +161,7 @@ class DeltaEnv(ContinuousEnv):
             min_y = -1e4 *  np.max(self.y)# * step_time
             pass
         else:
-            min_y = -10 * np.average(self.y) # -10 ... 0
+            #min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
         #min_y = -10 * np.average(self.y) # -10 ... 0
