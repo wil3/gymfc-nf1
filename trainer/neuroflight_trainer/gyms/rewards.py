@@ -56,7 +56,7 @@ class RewardEnv(BaseEnv):
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balancedkk
-            min_y = -1e9 *  np.max(self.y) * (step_time > 0.25)# * step_time
+            min_y = -1e8 *  np.max(self.y) * (step_time > 0.25)# * step_time
 
         d_y = -1e3 * np.max(np.abs(self.y - self.last_y)) * (step_time > 0.25)
         rewards = [
