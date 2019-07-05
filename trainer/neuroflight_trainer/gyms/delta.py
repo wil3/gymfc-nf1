@@ -149,20 +149,22 @@ class DeltaEnv(ContinuousEnv):
 
         """
         # With this now as the state this could help
-        #if self.version == 3:
-        #    d_rpy = -1e5 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * step_time
+        if self.version == 3:
+            #if step_time > 0.2:    
+            percent = np.min(np.average(np.abs(self.true_error))/self.max_rate, 1)   
+            d_rpy = -1e3 * np.max(np.abs(self.imu_angular_velocity_rpy - self.last_imu_angular_velocity_rpy)) * (1-percent)
 
         if (self.omega_target == np.zeros(3)).all():
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balanced
-            #min_y = -1e6 *  np.max(self.y)# * step_time
+            min_y = -1e4 *  np.max(self.y)# * step_time
             pass
         else:
-            #min_y = -10 * np.average(self.y) # -10 ... 0
+            min_y = -10 * np.average(self.y) # -10 ... 0
             pass
         
-        min_y = -10 * np.average(self.y) # -10 ... 0
+        #min_y = -10 * np.average(self.y) # -10 ... 0
 
 
         # Need this otherwise itll skyrocket off 
@@ -191,8 +193,8 @@ class DeltaEnv(ContinuousEnv):
             self.doing_nothing_penalty(),
             oversaturation_penalty,
         ]
-        if (self.omega_target == np.zeros(3)).all():
-            print ("t=", self.sim_time, " ", rewards)
+        #if (self.omega_target == np.zeros(3)).all():
+        #    print ("t=", self.sim_time, " ", rewards)
         reward = np.sum(rewards)
 
         # give a bit of a reward if not maxing out
