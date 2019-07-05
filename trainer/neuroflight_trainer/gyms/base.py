@@ -96,7 +96,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
             mix = min_throttle - available_control
             self.throttle = np.array([mix]*4)
         """
-        min_throttle = 0.1 # this should have the drone hover
+        min_throttle = 0.15 # this should have the drone hover
         y = np.minimum(min_throttle + self.y, np.ones(4))
 
         #self.output_history.append(self.y)

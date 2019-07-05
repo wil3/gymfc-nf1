@@ -93,58 +93,14 @@ register(
     }
 )
 register(
-    id="gymfc_delta_e_motor-v1",
-    entry_point='neuroflight_trainer.gyms.delta:DeltaEnv',
-    kwargs={
-        "max_rate": 1200,
-        "state_fn": state_error_motor,
-        "action_bounds":[-1, 1],
-        "num_inputs":7,
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
-register(
-    id="gymfc_iter_e-de-v1",
-    entry_point='neuroflight_trainer.gyms.iter:IterativeErrDeltaErrEnv',
-    kwargs={
-        "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
-register(
-    id="gymfc_iter_e-q-v1",
-    entry_point='neuroflight_trainer.gyms.iter:IterativeEnv',
-    kwargs={
-        "action_bounds":[-1, 1],
-        "state_fn": state_error_quat,
-        "num_inputs":7,
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
-register(
-    id="gymfc_step_e-de-rpm-v1",
-    entry_point='neuroflight_trainer.gyms.step:StepErrDeltaErMotorEnv',
-    kwargs={
-        "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
-register(
-    id="gymfc_ramp_e-de-v1",
-    entry_point='neuroflight_trainer.gyms.ramp:RampErrDeltaErrEnv',
-    kwargs={
-        "action_bounds":[-1, 1],
-        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
-    }
-)
-register(
     id="gymfc_continuous-v1",
     entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
     kwargs={
+        "max_rate": 600,
+        "state_fn":state_error_deltaerror_deltaomega,
         "action_bounds":[-1, 1],
-        "max_rate":800,
-        "pulse_width": 2,
-        "state_fn": state_error_deltaerror,
+        "max_sim_time": 61.44,
+        "pulse_width":2.048,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
