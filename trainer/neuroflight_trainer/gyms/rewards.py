@@ -12,17 +12,20 @@ class RewardEnv(BaseEnv):
                  action_bounds = [0, 1],
                  max_sim_time = 30,
                  max_training_steps = 10e6,
-                state_fn = None
+                state_fn = None,
+                 version = 0
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
             max_sim_time = max_sim_time,
-            state_fn = state_fn
+            state_fn = state_fn,
+            version = version
         )
         self.max_training_steps = max_training_steps
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
+        self.errors = []
 
     def mse(self, e, n):
         return np.sum(np.power(e, 2))/n
@@ -48,6 +51,7 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
+        self.errors.append(self.true_error)
         step_time =  (self.sim_time-self.command_start_time) 
         min_ac = 0
         min_y = 0
@@ -56,12 +60,12 @@ class RewardEnv(BaseEnv):
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balancedkk
-            min_y = -1e8 *  np.max(self.y) * (step_time > 0.25)# * step_time
+            min_y = -1e3 *  np.max(self.y) * (step_time > 0.25)# * step_time
 
         d_y = -1e3 * np.max(np.abs(self.y - self.last_y)) * (step_time > 0.25)
         rewards = [
             min_y,
-            d_y,
+            #d_y,
             # reduce error
             -np.sum(np.abs(self.true_error)**2),# * step_time,
             # things that should never happen
@@ -168,6 +172,7 @@ class RewardEnv(BaseEnv):
     def reset(self):
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
+        self.errors = []
         return super().reset()
 
     def oscillation_u_penalty(self):

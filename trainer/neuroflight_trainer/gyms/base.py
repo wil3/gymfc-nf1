@@ -11,7 +11,8 @@ class BaseEnv(FlightControlEnv, gym.Env):
                  aircraft_config=None,
                  action_bounds = [0, 1],
                  max_sim_time = 30,
-                 state_fn = None
+                 state_fn = None,
+                 version = 0
                  ): 
         """
         Create a training environment in which the desired angular velcity is continuous.
@@ -20,6 +21,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         so the seed will be used for sampling the desired state
         """
 
+        self.version = version
         self.state_fn = state_fn
         self.noise_sigma = 0
         print ("AC Config=", aircraft_config)
@@ -81,7 +83,10 @@ class BaseEnv(FlightControlEnv, gym.Env):
             seed = int(time.time()* 1e6) 
             self.seed(seed)
 
-        self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
+        if self.version == 2:
+            self.y = np.clip(action, 0, 1)
+        else:
+            self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
 
 
         # XXX New, mix in additional, proportional throttle

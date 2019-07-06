@@ -7,7 +7,6 @@ import logging
 logging.basicConfig(level=logging.DEBUG)
 from neuroflight_trainer.trainers.checkpoint_validator import evaluate, BaselinesPolicy
 import gym
-from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
 import os
 import os.path
 import time
@@ -35,7 +34,7 @@ class PPOWorker(Worker):
         self.aircraft_config="/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf"
 
 
-        self.env_id = "gymfc_continuous_e-de-v1"
+        self.env_id = "gymfc_continuous-v1"
 
     def get_commit_hash(self):
         out = subprocess.run(["git", "describe", "--always"], stdout=subprocess.PIPE, encoding="utf-8")
@@ -95,7 +94,7 @@ class PPOWorker(Worker):
             workerseed = seed
             def policy_fn(name, ob_space, ac_space):
                 return MlpPolicy(name=name, ob_space=ob_space, ac_space=ac_space,
-                    hid_size=32, num_hid_layers=2)
+                    hid_size=config["num_nodes"], num_hid_layers=2)
             flight_log = None
             env.seed(workerseed)
             set_global_seeds(workerseed)
@@ -104,14 +103,14 @@ class PPOWorker(Worker):
                     policy_fn,
                     max_timesteps=budget,
                     timesteps_per_actorbatch=config["horizon"],
-                    clip_param=0.2, 
-                    entcoeff=0.0,
+                    entcoeff=config["entropy_regularization"],
+                    clip_param=config["clip"],
                     optim_epochs=config["epochs"], 
                     optim_stepsize=config["lr"], 
                     optim_batchsize=config["batchsize"],
                     gamma=config["gamma"], 
                     lam=config["lam"], 
-                    schedule=config["schedule"],
+                    schedule="linear",
                     flight_log = None,
                     ckpt_dir = ckpt_dir,
                     restore_dir = None,
@@ -162,19 +161,29 @@ class PPOWorker(Worker):
     def get_configspace():
         cs = CS.ConfigurationSpace()
         lr = CSH.UniformFloatHyperparameter('lr', lower=1e-5, upper=3e-4, default_value=1e-4, log=True)
-        batchsize = CSH.UniformIntegerHyperparameter('batchsize', lower=32, upper=2048, default_value=32)
+        batchsize = CSH.UniformIntegerHyperparameter('batchsize', lower=32, upper=2048, default_value=64, log=True)
+
         horizon = CSH.UniformIntegerHyperparameter('horizon', lower=32,
-                                                   upper=2048, default_value=500)
+                                                   upper=2048, default_value=2048, log=True)
+
         epochs = CSH.UniformIntegerHyperparameter('epochs', lower=3, upper=10, default_value=10)
 
         schedule = CSH.CategoricalHyperparameter('schedule',["linear", "constant"], default_value="linear")
+        
         lam = CSH.UniformFloatHyperparameter('lam', lower=0.9, upper=0.95, default_value=0.95)
         gamma = CSH.UniformFloatHyperparameter('gamma', lower=0.8, upper=0.99, default_value=0.99)
+
         entropy = CSH.UniformFloatHyperparameter("entropy_regularization",
-                                                 lower=1e-4, upper=1e-2,
-                                                 default_value=0.01)
+                                                 lower=0, upper=1,
+                                                 default_value=0)
+
+        clip = CSH.UniformFloatHyperparameter("clip",
+                                                 lower=0, upper=1,
+                                                 default_value=0.2)
+
+        num_nodes = CSH.UniformIntegerHyperparameter('num_nodes', lower=32, upper=256, default_value=64, log=True)
         cs.add_hyperparameters([lr, batchsize,  epochs, horizon, lam, gamma,
-                                entropy, schedule])
+                                entropy, clip, num_nodes])
 
 
         return cs

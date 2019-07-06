@@ -14,13 +14,15 @@ class ContinuousEnv(RewardEnv):
                  max_sim_time = 60,
                  aircraft_config=None,
                  action_bounds = [-1, 1],
-                 state_fn = None
+                 state_fn = None,
+                 version = 0
                  ): 
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
             max_sim_time = max_sim_time,
-             state_fn = state_fn
+             state_fn = state_fn,
+            version = version
         )
         self.max_rate = max_rate
         self.pulse_width = pulse_width

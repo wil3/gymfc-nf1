@@ -12,9 +12,9 @@ from neuroflight_trainer.tuner.baselines.ppo_worker import PPOWorker
 
 parser = argparse.ArgumentParser(description='Example 3 - Local and Parallel Execution.')
 parser.add_argument('--min_budget',   type=float, help='Minimum budget used during the optimization.',    default=1e6)
-parser.add_argument('--max_budget',   type=float, help='Maximum budget used during the optimization.',    default=5e6)
-parser.add_argument('--n_iterations', type=int,   help='Number of iterations performed by the optimizer', default=4)
-parser.add_argument('--n_workers', type=int,   help='Number of workers to run in parallel.', default=2)
+parser.add_argument('--max_budget',   type=float, help='Maximum budget used during the optimization.',    default=3e6)
+parser.add_argument('--n_iterations', type=int,   help='Number of iterations performed by the optimizer', default=64)
+parser.add_argument('--n_workers', type=int,   help='Number of workers to run in parallel.', default=3)
 parser.add_argument('--worker', help='Flag to turn this into a worker process', action='store_true')
 
 args=parser.parse_args()

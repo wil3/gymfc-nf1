@@ -35,19 +35,19 @@ if __name__ == '__main__':
     ckpt_freq = 100000
     schedule = "linear"
     #schedule = "constant"
-    step_size = 8e-5
+    step_size = 1e-4 
     #step_size = 5e-5
-    #horizon = 1024 
+    horizon = 1024 
     #horizon = 2000
-    horizon = 512
+    #horizon = 2048 
     batchsize = 64 
     #batchsize = 64 
     #horizon = 512 
     #batchsize = 2048 
-    epochs = 10 
+    epochs = 5 
     gamma = 0.99
 
-    env_id = "gymfc_continuous-v1"
+    env_id = "gymfc_continuous-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")

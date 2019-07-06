@@ -105,5 +105,18 @@ register(
     }
 )
 
+register(
+    id="gymfc_continuous-v2",
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
+    kwargs={
+        "max_rate": 600,
+        "state_fn":state_error_deltaerror_deltaomega,
+        "action_bounds":[-1, 1],
+        "max_sim_time": 61.44,
+        "pulse_width":2.048,
+        "version":2,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
 
 
