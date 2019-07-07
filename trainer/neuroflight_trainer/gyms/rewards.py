@@ -56,15 +56,17 @@ class RewardEnv(BaseEnv):
         min_ac = 0
         min_y = 0
 
-        delay = 0.4 #0.25
-        """
+        delay = 0.3 #0.25
         if (self.omega_target == np.zeros(3)).all():
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balancedkk
-            min_y = -1e5 *  np.max(self.y) * (step_time > delay)# * step_time
-        """
+            if np.max(self.y) > 0.1:
+                min_y = -1e9 *  np.max(self.y) * (step_time > delay)# * step_time
+            else:
+                min_y = -10 * np.max(self.y) * (step_time > delay)
 
+        """
         min_y_reward = 0
         #if step_time > delay:
         error_band = 10
@@ -73,19 +75,20 @@ class RewardEnv(BaseEnv):
         if (self.true_error <= error_band).all():
             # scale this by the error so you get more points closer to the target
             min_y_reward = coeff * (1 - np.average(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+        """
 
 
         
-        d_y = -1e3 * np.max(np.abs(self.y - self.last_y)) * (step_time > delay)
+        #d_y = -1e3 * np.max(np.abs(self.y - self.last_y)) * (step_time > delay)
         rewards = [
-            min_y_reward,
-            #min_y,
-            d_y,
+            #min_y_reward,
+            min_y,
+            #d_y,
             # reduce error
             -np.sum(np.abs(self.true_error)**2) * (step_time > delay),# * step_time,
             # things that should never happen
             # Need this or it wont train
-            -1e10 * np.sum(self.oversaturation_high()),
+            -1e9 * np.sum(self.oversaturation_high()),
             self.doing_nothing_penalty(),
         ]
         return np.sum(rewards)
