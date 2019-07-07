@@ -258,7 +258,7 @@ class TaskPlotter:
                 desired_rpy  = flight_desired_rpy
 
         print ("Num debug fields=", dbg_len)
-        num_subplots = 8
+        num_subplots = 6
 
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
         f.set_size_inches(10, 5)

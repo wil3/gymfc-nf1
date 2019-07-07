@@ -25,7 +25,8 @@ class RewardEnv(BaseEnv):
         self.max_training_steps = max_training_steps
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
-        self.errors = []
+        self.episode_errors = []
+        self.min_episode_errors = np.array([np.inf]*3)
 
     def mse(self, e, n):
         return np.sum(np.power(e, 2))/n
@@ -51,38 +52,46 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
-        self.errors.append(self.true_error)
+        self.episode_errors.append(self.true_error)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            if (ave_ep_error < self.min_episode_errors).all(): 
+                self.min_episode_errors = ave_ep_error.copy()
+
         step_time =  (self.sim_time-self.command_start_time) 
         min_ac = 0
         min_y = 0
 
         delay = 0.3 #0.25
+        """
         if (self.omega_target == np.zeros(3)).all():
             # At rpy=0, this can go to zero because
             # we have the min throttle that should keep it 
             # balancedkk
             if np.max(self.y) > 0.1:
-                min_y = -1e9 *  np.max(self.y) * (step_time > delay)# * step_time
+                min_y = -1e6 *  np.max(self.y) * (step_time > delay)# * step_time
             else:
                 min_y = -10 * np.max(self.y) * (step_time > delay)
-
         """
+
         min_y_reward = 0
         #if step_time > delay:
         error_band = 10
-        coeff = 1e3
+        coeff = 1e9
         scale = 0.2
         if (self.true_error <= error_band).all():
-            # scale this by the error so you get more points closer to the target
-            min_y_reward = coeff * (1 - np.average(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
-        """
+            if (self.omega_target == np.zeros(3)).all():
+                if np.max(self.y) < 0.2:
+                    # scale this by the error so you get more points closer to the target
+                    #min_y_reward = coeff * (1 - np.average(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+                    min_y_reward = coeff * (1 - np.max(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
 
 
         
         #d_y = -1e3 * np.max(np.abs(self.y - self.last_y)) * (step_time > delay)
         rewards = [
-            #min_y_reward,
-            min_y,
+            min_y_reward,
+            #min_y,
             #d_y,
             # reduce error
             -np.sum(np.abs(self.true_error)**2) * (step_time > delay),# * step_time,
@@ -190,7 +199,7 @@ class RewardEnv(BaseEnv):
     def reset(self):
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
-        self.errors = []
+        self.episode_errors = []
         return super().reset()
 
     def oscillation_u_penalty(self):
