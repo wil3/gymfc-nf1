@@ -48,12 +48,13 @@ if __name__ == '__main__':
     gamma = 0.99
 
     env_id = "gymfc_continuous-v2"
+    #env_id = "gymfc_delta-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
 
     #env.noise_sigma = 3 
-    env.noise_sigma = 1
+    env.noise_sigma = 5
 
     train(
         env, 

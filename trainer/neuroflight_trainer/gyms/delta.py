@@ -86,7 +86,15 @@ class DeltaEnv(ContinuousEnv):
         #if (self.omega_target == np.zeros(3)).all():
         #    print ("t=", self.sim_time, " ", rewards)
         #
-        reward = np.sum(self.reward(delta))
+        #reward = np.sum(self.reward(delta))
+        reward = self.compute_reward()
+        # The agent needs to apply negative output, help them go down
+        if self.overshoot(amount_over = np.abs(self.omega_target)*0.3).any():
+            a = self.action.copy()
+            above_half = a[a >= 0.5]
+            if len(above_half) > 0:
+                step_time =  (self.sim_time-self.command_start_time) 
+                reward -= np.average(above_half) * (self.pulse_width - step_time)
 
         # give a bit of a reward if not maxing out
         #reward += (20 * np.sum(self.max_delta - delta))

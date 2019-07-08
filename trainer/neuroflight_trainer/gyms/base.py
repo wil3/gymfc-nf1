@@ -83,11 +83,10 @@ class BaseEnv(FlightControlEnv, gym.Env):
             seed = int(time.time()* 1e6) 
             self.seed(seed)
 
-        #if self.version == 2:
-        #self.y = np.clip(action, 0, 1)
-        #else:
-
-        self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
+        if self.version == 4:
+            self.y = np.clip(action, 0, 1)
+        else:
+            self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
 
 
         # XXX New, mix in additional, proportional throttle
@@ -108,8 +107,10 @@ class BaseEnv(FlightControlEnv, gym.Env):
         #self.output_history.append(self.y)
         self.command_ys.append(self.y)
 
-        #self.obs = self.step_sim(self.y)
-        self.obs = self.step_sim(y)
+        if self.version == 2:
+            self.obs = self.step_sim(self.y)
+        else:
+            self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
         self.measured_error = self.true_error.copy()

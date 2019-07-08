@@ -28,6 +28,15 @@ class RewardEnv(BaseEnv):
         self.episode_errors = []
         self.min_episode_errors = np.array([np.inf]*3)
 
+        self.episode_counter = 0
+
+        self.y_at_zero = []
+        self.ave_zero_y = np.ones(4)
+
+        self.stage = 0
+        self.message_once = False
+        self.show_stage2_message = False
+
     def mse(self, e, n):
         return np.sum(np.power(e, 2))/n
 
@@ -52,12 +61,56 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
-        self.episode_errors.append(self.true_error)
+        y_diff_reward = 0
+        max_allowed_diff = 0.1
+        scale = 0.2
+
+        y_diff = np.abs(self.y - self.last_y)
+        max_diff = np.max(y_diff)
+        threshold = np.maximum(
+                                            np.abs(self.omega_target) * 0.37,
+                                            np.array([10]*3)
+        ) 
+        if max_diff <= max_allowed_diff:
+            #TODO change to step waves
+            if (np.abs(self.true_error) <= threshold).all():
+                #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+                y_diff_reward = 1e4 * (max_allowed_diff - max_diff)# * e_scale
+
+        
+        #if (self.omega_target == np.zeros(3)).all():
+        #    if np.average(self.y) < 0.15:
+        #        min_y_reward += 1e6 * (0.15 - np.average(self.y))
+        #else:
+        min_y_reward = 0
+        if (np.abs(self.true_error) <= threshold).all():
+            min_y_reward += 1e6 * (1-np.average(self.y))
+
+        rewards = [
+            y_diff_reward,
+            min_y_reward,
+            #min_y,
+            #d_y,
+            # reduce error
+            # TODO does delaying this matter or help?
+            -np.sum(np.abs(self.true_error)**2)#, * (step_time > delay),# * step_time,
+            # things that should never happen
+            # Need this or it wont train
+            -1e9 * np.sum(self.oversaturation_high()),
+            self.doing_nothing_penalty(),
+        ]
+        return np.sum(rewards)
+
+    def compute_reward_stages(self):
+        self.episode_errors.append(np.abs(self.true_error))
         if self.sim_time >= self.max_sim_time:#done
             ave_ep_error = np.average(self.episode_errors, axis=0)
+            print ("Ep MAE=", ave_ep_error)
             if (ave_ep_error < self.min_episode_errors).all(): 
                 self.min_episode_errors = ave_ep_error.copy()
 
+            if (np.average(self.y_at_zero, axis=0) <= 0.1).all():
+                self.stage = 2
         step_time =  (self.sim_time-self.command_start_time) 
         min_ac = 0
         min_y = 0
@@ -74,26 +127,60 @@ class RewardEnv(BaseEnv):
                 min_y = -10 * np.max(self.y) * (step_time > delay)
         """
 
+
         min_y_reward = 0
+        y_diff_reward = 0
         #if step_time > delay:
         error_band = 10
         coeff = 1e9
         scale = 0.2
-        if (self.true_error <= error_band).all():
-            if (self.omega_target == np.zeros(3)).all():
-                if np.max(self.y) < 0.2:
-                    # scale this by the error so you get more points closer to the target
-                    #min_y_reward = coeff * (1 - np.average(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
-                    min_y_reward = coeff * (1 - np.max(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+
+        # once we get to this point this goes into affect
+        if (self.min_episode_errors < np.array([20]*3)).all():
+            if not self.message_once:
+                print("===========================")
+                print("Average below threshold!!! Ep=", self.episode_counter, " MAE=", self.min_episode_errors)
+                print("===========================")
+                self.message_once = True
+
+
+            if self.stage == 2:
+                if not self.show_stage2_message:
+                    print("===========================")
+                    print("STAGE 2!!! Ep=", self.episode_counter)
+                    print("===========================")
+                    self.show_stage2_message = True
+                max_allowed_diff = 0.05
+                y_diff = np.abs(self.y - self.last_y)
+                max_diff = np.max(y_diff)
+                if max_diff <= max_allowed_diff:
+                    #Weight more at the beginning
+                    #TODO change to step waves
+                    if (self.true_error <= error_band).all():
+                        w = self.pulse_width - step_time
+                        e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+                        y_diff_reward = 1e4 * (1 - max_diff**scale) * e_scale
+
+
+            # Next get this down
+            if (self.true_error <= error_band).all():
+                if (self.omega_target == np.zeros(3)).all():
+                    self.y_at_zero.append(self.y)
+                    if np.max(self.y) < 0.2:
+                        # scale this by the error so you get more points closer to the target
+                        #min_y_reward = coeff * (1 - np.average(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+                        min_y_reward = coeff * (1 - np.max(self.y)**scale) * (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
 
 
         
         #d_y = -1e3 * np.max(np.abs(self.y - self.last_y)) * (step_time > delay)
         rewards = [
+            y_diff_reward,
             min_y_reward,
             #min_y,
             #d_y,
             # reduce error
+            # TODO does delaying this matter or help?
             -np.sum(np.abs(self.true_error)**2) * (step_time > delay),# * step_time,
             # things that should never happen
             # Need this or it wont train
@@ -155,7 +242,7 @@ class RewardEnv(BaseEnv):
         if not (self.last_omega_target == self.omega_target).all():
             # if there is a new command and the agent
             # never changes the output then penalize
-            if step_time > self.stepsize*2: 
+            if step_time > self.stepsize:#*2: 
                 if (self.last_command_y == self.y).all() and not self.command_did_change: 
                     penalty -= 1e9 
                 else:
@@ -197,9 +284,11 @@ class RewardEnv(BaseEnv):
         return overshot
 
     def reset(self):
+        self.episode_counter += 1
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
         self.episode_errors = []
+        self.stage = 0
         return super().reset()
 
     def oscillation_u_penalty(self):
