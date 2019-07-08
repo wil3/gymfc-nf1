@@ -48,6 +48,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.last_imu_angular_velocity_rpy = np.zeros(3) #This is the true value
         self.gyro = np.zeros(3) # This is the measurement with possible noise 
         self.last_gyro = np.zeros(3)
+        self.ep_counter = 0
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
@@ -123,6 +124,8 @@ class BaseEnv(FlightControlEnv, gym.Env):
         #np.max(np.abs(omega_target))
         done = self.sim_time >= self.max_sim_time
 
+        if done:
+            self.ep_counter += 1
 
         reward = self.compute_reward()
 
@@ -169,6 +172,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)
         self.obs = super().reset()
+
         return self.state_fn(self)
 
     def seed(self, seed=None):

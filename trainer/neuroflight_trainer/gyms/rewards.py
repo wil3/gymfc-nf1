@@ -36,6 +36,7 @@ class RewardEnv(BaseEnv):
         self.stage = 0
         self.message_once = False
         self.show_stage2_message = False
+        self.ep_rewards = []
 
     def mse(self, e, n):
         return np.sum(np.power(e, 2))/n
@@ -75,7 +76,7 @@ class RewardEnv(BaseEnv):
             #TODO change to step waves
             if (np.abs(self.true_error) <= threshold).all():
                 #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
-                y_diff_reward = 1e4 * (max_allowed_diff - max_diff)# * e_scale
+                y_diff_reward = 1e5 * (max_allowed_diff - max_diff)# * e_scale
 
         
         #if (self.omega_target == np.zeros(3)).all():
@@ -99,6 +100,15 @@ class RewardEnv(BaseEnv):
             -1e9 * np.sum(self.oversaturation_high()),
             self.doing_nothing_penalty(),
         ]
+
+        # Ep summary
+        self.episode_errors.append(np.abs(self.true_error))
+        self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            print ("Ep ", self.ep_counter, " MAE=", ave_ep_error, " R=", ave_r)
+
         return np.sum(rewards)
 
     def compute_reward_stages(self):
@@ -288,6 +298,7 @@ class RewardEnv(BaseEnv):
         self.command_start_time = 0
         self.target_reached = np.array([False, False, False])
         self.episode_errors = []
+        self.ep_rewards = []
         self.stage = 0
         return super().reset()
 
