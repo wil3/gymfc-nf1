@@ -72,11 +72,13 @@ class RewardEnv(BaseEnv):
                                             np.abs(self.omega_target) * 0.37,
                                             np.array([10]*3)
         ) 
+        e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
+
         if max_diff <= max_allowed_diff:
             #TODO change to step waves
             if (np.abs(self.true_error) <= threshold).all():
                 #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
-                y_diff_reward = 1e5 * (max_allowed_diff - max_diff)# * e_scale
+                y_diff_reward = 1e5 * (max_allowed_diff - max_diff) * e_scale
 
         
         #if (self.omega_target == np.zeros(3)).all():
@@ -85,7 +87,7 @@ class RewardEnv(BaseEnv):
         #else:
         min_y_reward = 0
         if (np.abs(self.true_error) <= threshold).all():
-            min_y_reward += 1e6 * (1-np.average(self.y))
+            min_y_reward += 1e5 * (1-np.average(self.y)) * e_scale
 
         rewards = [
             y_diff_reward,
@@ -94,7 +96,7 @@ class RewardEnv(BaseEnv):
             #d_y,
             # reduce error
             # TODO does delaying this matter or help?
-            -np.sum(np.abs(self.true_error)**2)#, * (step_time > delay),# * step_time,
+            -np.sum(np.abs(self.true_error)**2), #* (step_time > delay),# * step_time,
             # things that should never happen
             # Need this or it wont train
             -1e9 * np.sum(self.oversaturation_high()),

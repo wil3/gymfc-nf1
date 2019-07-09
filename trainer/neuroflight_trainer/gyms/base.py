@@ -21,9 +21,12 @@ class BaseEnv(FlightControlEnv, gym.Env):
         so the seed will be used for sampling the desired state
         """
 
+        np.set_printoptions(precision=3)
+
         self.version = version
         self.state_fn = state_fn
         self.noise_sigma = 0
+        print ("Version=", self.version)
         print ("AC Config=", aircraft_config)
 
         #XXX This must be called here so the the variables get initialized
