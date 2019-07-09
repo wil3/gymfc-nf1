@@ -111,10 +111,10 @@ class BaseEnv(FlightControlEnv, gym.Env):
         #self.output_history.append(self.y)
         self.command_ys.append(self.y)
 
-        if self.version == 2:
-            self.obs = self.step_sim(self.y)
-        else:
-            self.obs = self.step_sim(y)
+        #if self.version == 2 or self.version == 3:
+        #self.obs = self.step_sim(self.y)
+        #else:
+        self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
         self.measured_error = self.true_error.copy()

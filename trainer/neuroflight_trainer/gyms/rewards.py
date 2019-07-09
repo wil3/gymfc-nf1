@@ -63,22 +63,27 @@ class RewardEnv(BaseEnv):
 
     def compute_reward(self):
         y_diff_reward = 0
-        max_allowed_diff = 0.1
+        max_allowed_diff = 0.4
         scale = 0.2
+        delay = 0.3 #0.25
 
+        step_time =  (self.sim_time-self.command_start_time) 
         y_diff = np.abs(self.y - self.last_y)
         max_diff = np.max(y_diff)
         threshold = np.maximum(
                                             np.abs(self.omega_target) * 0.37,
                                             np.array([10]*3)
         ) 
+
+        #e_scale = 1
+        #if self.version == 2:
         e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
 
         if max_diff <= max_allowed_diff:
             #TODO change to step waves
             if (np.abs(self.true_error) <= threshold).all():
                 #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
-                y_diff_reward = 1e5 * (max_allowed_diff - max_diff) * e_scale
+                y_diff_reward = 1e6 * (max_allowed_diff**scale - max_diff**scale)# * e_scale
 
         
         #if (self.omega_target == np.zeros(3)).all():
@@ -87,7 +92,20 @@ class RewardEnv(BaseEnv):
         #else:
         min_y_reward = 0
         if (np.abs(self.true_error) <= threshold).all():
-            min_y_reward += 1e5 * (1-np.average(self.y)) * e_scale
+            min_y_reward += 1e4 * (1-np.average(self.y)) * e_scale
+            """
+            if self.version == 3:
+                if (self.omega_target == np.zeros(3)).all():
+                    if np.average(self.y) <= 0.15:
+                        min_y_reward += 1e6 * (0.15 - np.average(self.y))
+            """
+
+        #e_penalty = 0
+        #if self.version == 2:
+        #    e_penalty = -np.sum(np.abs(self.true_error)**2)
+        #else:
+
+        e_penalty = -np.sum(np.abs(self.true_error)**2)* (step_time > delay)
 
         rewards = [
             y_diff_reward,
@@ -96,7 +114,7 @@ class RewardEnv(BaseEnv):
             #d_y,
             # reduce error
             # TODO does delaying this matter or help?
-            -np.sum(np.abs(self.true_error)**2), #* (step_time > delay),# * step_time,
+            e_penalty, #* (step_time > delay),# * step_time,
             # things that should never happen
             # Need this or it wont train
             -1e9 * np.sum(self.oversaturation_high()),
