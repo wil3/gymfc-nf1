@@ -28,6 +28,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.noise_sigma = 0
         print ("Version=", self.version)
         print ("AC Config=", aircraft_config)
+        
 
         #XXX This must be called here so the the variables get initialized
         #self.seed()

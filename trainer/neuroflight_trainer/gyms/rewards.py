@@ -38,6 +38,9 @@ class RewardEnv(BaseEnv):
         self.show_stage2_message = False
         self.ep_rewards = []
 
+        self.ys = []
+        self.es = []
+
     def mse(self, e, n):
         return np.sum(np.power(e, 2))/n
 
@@ -79,11 +82,30 @@ class RewardEnv(BaseEnv):
         #if self.version == 2:
         e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
 
+        self.ys.append(self.y)
+        self.es.append(self.true_error)
+        #if self.command_counter % 64 == 0:
+        #    if (np.abs(self.true_error) <= threshold).all():
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+
+        max_size = 64
+        if len(self.ys) < max_size:
+            self.ys.append(self.y)
+        else:
+            self.ys.pop(0) # remove the oldest
+            self.ys.append(self.y)
+
+        max_diff = -100 * np.max(np.abs(np.diff(self.ys, axis=0)))
+        y_amplitude = -100 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+            
+        """
         if max_diff <= max_allowed_diff:
             #TODO change to step waves
             if (np.abs(self.true_error) <= threshold).all():
                 #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
                 y_diff_reward = 1e6 * (max_allowed_diff**scale - max_diff**scale)# * e_scale
+        """
 
         
         #if (self.omega_target == np.zeros(3)).all():
@@ -92,7 +114,7 @@ class RewardEnv(BaseEnv):
         #else:
         min_y_reward = 0
         if (np.abs(self.true_error) <= threshold).all():
-            min_y_reward += 1e4 * (1-np.average(self.y)) * e_scale
+            min_y_reward += 1e2 * (1-np.average(self.y))# * e_scale
             """
             if self.version == 3:
                 if (self.omega_target == np.zeros(3)).all():
@@ -108,7 +130,9 @@ class RewardEnv(BaseEnv):
         e_penalty = -np.sum(np.abs(self.true_error)**2)* (step_time > delay)
 
         rewards = [
-            y_diff_reward,
+            max_diff,
+            y_amplitude,
+            #y_diff_reward,
             min_y_reward,
             #min_y,
             #d_y,
@@ -320,6 +344,8 @@ class RewardEnv(BaseEnv):
         self.episode_errors = []
         self.ep_rewards = []
         self.stage = 0
+        self.ys = []
+        self.es = []
         return super().reset()
 
     def oscillation_u_penalty(self):

@@ -36,10 +36,13 @@ class ContinuousEnv(RewardEnv):
         self.last_command_y = np.zeros(4)
         self.command_did_change = False
 
+        self.command_counter = 0
+
     def command_generator(self):
         if self.sim_time > self.next_pulse_time:
             self.command_start_time = self.sim_time
 
+            self.command_counter = 0
             self.command_did_change = False
             self.last_command_y = self.y.copy()
             self.last_omega_target = self.omega_target.copy()
@@ -68,6 +71,8 @@ class ContinuousEnv(RewardEnv):
             self.ts = [] #Track times
             self.es = [] #Track errors
             self.command_ys = []
+        else:
+            self.command_counter += 1
 
     """
     def compute_reward(self):
@@ -134,6 +139,7 @@ class ContinuousEnv(RewardEnv):
         self.omega_target = self.sample_target()
         self.last_command_y = np.zeros(4)
         self.command_did_change = False
+        self.command_counter = 0
         return super().reset()
 
     def sample_target(self):

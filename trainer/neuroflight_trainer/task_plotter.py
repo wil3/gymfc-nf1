@@ -168,7 +168,7 @@ class TaskPlotter:
         rewards = data[:, start_index]
         start_index += reward_size
 
-        actions = data[:, start_index : start_index + 4]
+        ys = data[:, start_index : start_index + 4]
         start_index += action_size
 
         actual_rates = data[:, start_index : start_index + 3]
@@ -186,7 +186,8 @@ class TaskPlotter:
             dbg = data[:, start_index : start_index + dbg_size ]
 
 
-        return states, rewards, actions, actual_rates, target_rates, motor_velocity, dbg
+        
+        return states, rewards, ys, actual_rates, target_rates, motor_velocity, dbg
 
         """
         # All of the setpoints will be of the one that took the longest
@@ -328,11 +329,9 @@ class TaskPlotter:
                     if labels[j] == "dbg-throttle":
                         throttle = dbg[:,j-dbg_start_index]
                     if labels[j] == "dbg-ac-0":
-                        print ("FOUND DBG AC")
                         index = j - dbg_start_index
                         nn_output = dbg[:,index:index+4]
                     if labels[j] == "dbg-delta-0":
-                        print ("FOUND DBG AC")
                         index = j - dbg_start_index
                         delta = dbg[:,index:index+4]
 
@@ -364,6 +363,7 @@ class TaskPlotter:
                 ax[-1].axhline(0.5, linestyle="--", color='k')
                 ax[-1].axhline(-0.5,linestyle="--",color='k' )
 
+            #self.waves(ax,t, actions, desired_rpy)
             #self.damping_ratio(ax, actual_rpy, desired_rpy)
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
             #self.plot_full_motor_spectrum(actions)
@@ -399,6 +399,34 @@ class TaskPlotter:
         ax[-1].set_xlabel("Steps (s)")
 
         #plt.show()
+
+    def waves(self, axs, t, motor, desired_rpy):
+        ax = axs[-3]
+        command_times = self.slice_flight(desired_rpy)
+        for i in range(len(command_times)):
+            if i < len(command_times) - 1:
+                start = command_times[i]
+                stop = command_times[i+1] + 1
+
+                end = start + int((stop - start)/4)
+
+                step = motor[start:end,:]
+
+                m1 = step[:,0]
+                m2 = step[:,1]
+                m3 = step[:,2]
+                m4 = step[:,3]
+
+                #for m in [m1]:
+                m = m1
+                #xx = np.linspace(start,end, 10000)
+                ts = t[start:end]
+                #deg = int((ts[-1] - ts[0]))
+                #print("deg=", deg)
+                coef = np.polyfit(ts, m, 50 )
+                #print ("t=", start , ", ", coef)
+                p = np.poly1d(coef)
+                ax.plot(ts, p(ts), 'k',linewidth=2)       
 
     def plot_ref(self, ax, desired_rpy):
 
