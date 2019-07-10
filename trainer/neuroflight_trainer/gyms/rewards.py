@@ -120,7 +120,7 @@ class RewardEnv(BaseEnv):
             if (self.omega_target == np.zeros(3)).all():
                 y_zero = 0.15
                 if (self.y <= y_zero).all():
-                    min_y_reward += 1e6 * (y_zero - np.average(self.y))# * e_scale
+                    min_y_reward += 1e6 * (y_zero - np.average(self.y)) * e_scale
             """
             if self.version == 3:
                 if (self.omega_target == np.zeros(3)).all():

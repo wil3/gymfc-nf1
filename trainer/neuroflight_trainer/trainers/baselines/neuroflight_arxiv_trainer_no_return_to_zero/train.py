@@ -47,8 +47,8 @@ if __name__ == '__main__':
     epochs = 5 
     gamma = 0.99
 
-    env_id = "gymfc_continuous-v2"
-    #env_id = "gymfc_delta-v2"
+    #env_id = "gymfc_continuous-v2"
+    env_id = "gymfc_delta-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")

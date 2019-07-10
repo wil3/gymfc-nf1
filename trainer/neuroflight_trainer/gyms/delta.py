@@ -70,15 +70,17 @@ class DeltaEnv(ContinuousEnv):
 
         min_throttle = 0.1 # this should have the drone hover
         y = np.minimum(min_throttle + self.y, np.ones(4))
-        self.obs = self.step_sim(y)
+        #self.obs = self.step_sim(y)
+        self.obs = self.step_sim(self.y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
-        self.distance = np.linalg.norm(self.true_error)
+        self.measured_error = self.true_error.copy()
+        self.gyro = self.imu_angular_velocity_rpy.copy()
 
         if self.noise_sigma != 0:
-            self.measured_error = self.true_error + self.np_random.normal(0, self.noise_sigma, size=3)
-        else:
-            self.measured_error = self.true_error
+            self.gyro += self.np_random.normal(0, self.noise_sigma, size=3)
+            self.measured_error = self.omega_target - self.gyro
+
 
         done = self.sim_time >= self.max_sim_time
 
