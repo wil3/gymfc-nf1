@@ -71,8 +71,8 @@ class RewardEnv(BaseEnv):
         delay = 0.3 #0.25
 
         step_time =  (self.sim_time-self.command_start_time) 
-        y_diff = np.abs(self.y - self.last_y)
-        max_diff = np.max(y_diff)
+        #y_diff = np.abs(self.y - self.last_y)
+        #max_diff = np.max(y_diff)
         threshold = np.maximum(
                                             np.abs(self.omega_target) * 0.37,
                                             np.array([10]*3)
@@ -96,8 +96,11 @@ class RewardEnv(BaseEnv):
             self.ys.pop(0) # remove the oldest
             self.ys.append(self.y)
 
-        max_diff = -100 * np.max(np.abs(np.diff(self.ys, axis=0)))
-        y_amplitude = -100 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+        y_amplitude = 0
+        max_diff = 0
+        if self.command_counter > 2:
+            max_diff = -1000 * np.max(np.abs(np.diff(self.ys, axis=0)))
+            y_amplitude = -1000 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
             
         """
         if max_diff <= max_allowed_diff:
@@ -114,7 +117,7 @@ class RewardEnv(BaseEnv):
         #else:
         min_y_reward = 0
         if (np.abs(self.true_error) <= threshold).all():
-            min_y_reward += 1e2 * (1-np.average(self.y))# * e_scale
+            min_y_reward += 1e5 * (1-np.average(self.y))# * e_scale
             """
             if self.version == 3:
                 if (self.omega_target == np.zeros(3)).all():
@@ -127,7 +130,7 @@ class RewardEnv(BaseEnv):
         #    e_penalty = -np.sum(np.abs(self.true_error)**2)
         #else:
 
-        e_penalty = -np.sum(np.abs(self.true_error)**2)* (step_time > delay)
+        e_penalty = -np.sum(np.abs(self.true_error)**2)#* (step_time > delay)
 
         rewards = [
             max_diff,

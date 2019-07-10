@@ -28,6 +28,7 @@ class TaskPlotter:
         self.unit_rotation = "deg/s"
         self.alpha = 0
         self.colors = ["red", "blue", "green", "magenta"]
+        self.markers = ["o", "v", "s"]
 
         self.T = 0.001 # simulation time step
 
@@ -258,7 +259,6 @@ class TaskPlotter:
             else:
                 desired_rpy  = flight_desired_rpy
 
-        print ("Num debug fields=", dbg_len)
         if dbg_len == 0:
             num_subplots = 6
         else:
@@ -301,7 +301,9 @@ class TaskPlotter:
         #####
         # Now plot the collected data
         #####
-        print (all_labels)
+        alpha = 1
+        if len(flight_data) > 1:
+            alpha = 0.5
         for data in flight_data:
             labels = all_labels[input_index]
             (states, rewards, actions, actual_rpy, desired_rpy, motor_velocity, dbg) = data 
@@ -339,7 +341,7 @@ class TaskPlotter:
                   t,
                   self.labels[input_index],
                   self.colors[input_index],
-                  1,
+                  alpha,
                   actual_rpy,
                   accel_xyz,
                   orient_quat,
@@ -348,7 +350,8 @@ class TaskPlotter:
                   actions,
                   motor_velocity,
                   throttle = throttle,
-                 desired_rpy = desired_rpy
+                 desired_rpy = desired_rpy,
+                  #marker = self.markers[input_index]
                  )
 
             linestyles = [":", "-", "-.", "--"]
@@ -911,7 +914,8 @@ class TaskPlotter:
                   motor_velocity,
                   dbg = None,
                   throttle = [],
-                  desired_rpy = []
+                  desired_rpy = [],
+                    marker = None
                   ):
         """
         Args:
@@ -990,11 +994,12 @@ class TaskPlotter:
             m1 = u[:,1]
             m2 = u[:,2]
             m3 = u[:,3]
+            motor_color = color
 
-            ax[subplot_index].plot(t, m0, label="{} M1".format(self.labels[i]), linestyle=':', alpha=alpha)#, color=motorcolor[i][0])
-            ax[subplot_index].plot(t, m1, label="{} M2".format(self.labels[i]), linestyle="-", alpha=alpha)#, color=motorcolor[i][1],)
-            ax[subplot_index].plot(t, m2, label="{} M3".format(self.labels[i]), linestyle="-.",alpha=alpha)#, color=motorcolor[i][2],)
-            ax[subplot_index].plot(t, m3, label="{} M4".format(self.labels[i]), linestyle='--',alpha=alpha)#color=motorcolor[i][3],
+            ax[subplot_index].plot(t, m0, label="{} M1".format(label), linestyle=':', alpha=alpha, color=motor_color, marker = marker)#, color=motorcolor[i][0])
+            ax[subplot_index].plot(t, m1, label="{} M2".format(label), linestyle="-", alpha=alpha, color=motor_color, marker = marker)#, color=motorcolor[i][1],)
+            ax[subplot_index].plot(t, m2, label="{} M3".format(label), linestyle="-.",alpha=alpha, color=motor_color, marker = marker)#, color=motorcolor[i][2],)
+            ax[subplot_index].plot(t, m3, label="{} M4".format(label), linestyle='--',alpha=alpha, color=motor_color, marker = marker)#color=motorcolor[i][3],
             ax[subplot_index].legend( loc='upper right', ncol=4)
 
             """
