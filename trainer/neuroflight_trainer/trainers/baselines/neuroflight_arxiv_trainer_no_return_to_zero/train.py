@@ -7,6 +7,9 @@ import subprocess
 import numpy as np
 import gym
 
+import tensorflow as tf
+
+tf.logging.set_verbosity(tf.logging.ERROR)
 def get_commit_hash():
     out = subprocess.run(["git", "describe", "--always"], stdout=subprocess.PIPE, encoding="utf-8")
     commit = out.stdout.strip()

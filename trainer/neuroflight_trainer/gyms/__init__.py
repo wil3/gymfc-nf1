@@ -68,7 +68,7 @@ register(
         "max_rate": 300,
         "state_fn":state_error_deltaerror_y_deltaomega,
         "action_bounds":[-1, 1],
-        "max_delta":1,
+        "max_delta":0.5,
         "state_memory_size": 1,
         "max_sim_time": 61.44,
         "pulse_width":2.048,

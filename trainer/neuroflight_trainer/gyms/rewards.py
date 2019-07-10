@@ -78,9 +78,10 @@ class RewardEnv(BaseEnv):
                                             np.array([10]*3)
         ) 
 
-        #e_scale = 1
+        e_scale = 1
         #if self.version == 2:
-        e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
+        if (step_time > delay):
+            e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
 
         self.ys.append(self.y)
         self.es.append(self.true_error)
@@ -89,26 +90,37 @@ class RewardEnv(BaseEnv):
         if self.command_counter == 0: # start of new command
             self.ys = []
 
-        max_size = 64
-        if len(self.ys) < max_size:
-            self.ys.append(self.y)
-        else:
-            self.ys.pop(0) # remove the oldest
-            self.ys.append(self.y)
+        max_size = 128 
+        # let the rise and fall happ
+        #
 
         y_amplitude = 0
         max_diff = 0
-        if self.command_counter > 2:
-            max_diff = -1e4 * np.max(np.abs(np.diff(self.ys, axis=0)))
-            y_amplitude = -1e4 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
-            
-        """
-        if max_diff <= max_allowed_diff:
-            #TODO change to step waves
-            if (np.abs(self.true_error) <= threshold).all():
-                #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
-                y_diff_reward = 1e6 * (max_allowed_diff**scale - max_diff**scale)# * e_scale
-        """
+        if (np.abs(self.true_error) <= threshold).all():
+            if len(self.ys) < max_size:
+                self.ys.append(self.y)
+            else:
+                self.ys.pop(0) # remove the oldest
+                self.ys.append(self.y)
+
+            max_diff =  1e6/2 * (1 - np.max(np.abs(np.diff(self.ys, axis=0)))) * e_scale
+            y_amplitude = 1e6/2 * (1 -  np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))) * scale
+
+            """
+            y_amplitude = 0
+            max_diff = 0
+            if self.command_counter > 2: 
+                max_diff = -1e4 * np.max(np.abs(np.diff(self.ys, axis=0)))
+                y_amplitude = -1e4 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+            """
+                
+            """
+            if max_diff <= max_allowed_diff:
+                #TODO change to step waves
+                if (np.abs(self.true_error) <= threshold).all():
+                    #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
+                    y_diff_reward = 1e6 * (max_allowed_diff**scale - max_diff**scale)# * e_scale
+            """
 
         
         #if (self.omega_target == np.zeros(3)).all():

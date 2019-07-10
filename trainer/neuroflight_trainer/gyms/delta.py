@@ -47,23 +47,23 @@ class DeltaEnv(ContinuousEnv):
             self.seed(seed)
 
         delta = np.zeros(4)
-        if self.version >= 2:
-            ac = np.clip(action, -1, 1)
-            i = 0
-            for a in ac:
-                if -0.5 < a and a < 0.5: # -0.5 < a < 0.5
-                    delta[i] = 0
-                elif a <= -0.5:
-                    a += 0.5
-                    delta[i] = -self.action_to_control_signal(np.abs(a), 0, 0.5, y_low=0, y_high=self.max_delta)
+        #if self.version >= 2:
+        ac = np.clip(action, -1, 1)
+        i = 0
+        for a in ac:
+            if -0.5 < a and a < 0.5: # -0.5 < a < 0.5
+                delta[i] = 0
+            elif a <= -0.5:
+                a += 0.5
+                delta[i] = -self.action_to_control_signal(np.abs(a), 0, 0.5, y_low=0, y_high=self.max_delta)
 
-                elif a >= 0.5:
-                    a -= 0.5
-                    delta[i] = self.action_to_control_signal(np.abs(a), 0, 0.5, y_low=0, y_high=self.max_delta)
-                i+= 1
+            elif a >= 0.5:
+                a -= 0.5
+                delta[i] = self.action_to_control_signal(np.abs(a), 0, 0.5, y_low=0, y_high=self.max_delta)
+            i+= 1
             #print ("Ac=", action, " Delta=", delta)
-        else:
-            delta = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1], y_low=-self.max_delta, y_high=self.max_delta)
+        #else:
+        #    delta = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1], y_low=-self.max_delta, y_high=self.max_delta)
         self.y = np.clip(self.y + delta, 0, 1) 
         #print ("Y=", self.y, " Delta=", delta)
         self.command_ys.append(self.y)
@@ -117,6 +117,7 @@ class DeltaEnv(ContinuousEnv):
 
         self.last_y = self.y.copy()
         self.last_delta = delta.copy()
+        self.last_gyro = self.gyro.copy()
 
         self.dbg = {
             "ac": action,
