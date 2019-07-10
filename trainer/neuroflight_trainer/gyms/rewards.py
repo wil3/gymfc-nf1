@@ -99,8 +99,8 @@ class RewardEnv(BaseEnv):
         y_amplitude = 0
         max_diff = 0
         if self.command_counter > 2:
-            max_diff = -1000 * np.max(np.abs(np.diff(self.ys, axis=0)))
-            y_amplitude = -1000 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+            max_diff = -1e4 * np.max(np.abs(np.diff(self.ys, axis=0)))
+            y_amplitude = -1e4 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
             
         """
         if max_diff <= max_allowed_diff:
@@ -117,7 +117,10 @@ class RewardEnv(BaseEnv):
         #else:
         min_y_reward = 0
         if (np.abs(self.true_error) <= threshold).all():
-            min_y_reward += 1e5 * (1-np.average(self.y))# * e_scale
+            if (self.omega_target == np.zeros(3)).all():
+                y_zero = 0.15
+                if (self.y <= y_zero).all():
+                    min_y_reward += 1e6 * (y_zero - np.average(self.y))# * e_scale
             """
             if self.version == 3:
                 if (self.omega_target == np.zeros(3)).all():
