@@ -994,12 +994,13 @@ class TaskPlotter:
             m1 = u[:,1]
             m2 = u[:,2]
             m3 = u[:,3]
+            m = [m0, m1, m2, m3]
+            
+            lines = ["-", "-.", ":", "--"]
             motor_color = color
+            for i in range(4):
+                ax[subplot_index].plot(t, m[i], label="{} M{}".format(label, i+1), linestyle=lines[i], alpha=alpha,  marker = marker)#, color=motorcolor[i][0])
 
-            ax[subplot_index].plot(t, m0, label="{} M1".format(label), linestyle=':', alpha=alpha, color=motor_color, marker = marker)#, color=motorcolor[i][0])
-            ax[subplot_index].plot(t, m1, label="{} M2".format(label), linestyle="-", alpha=alpha, color=motor_color, marker = marker)#, color=motorcolor[i][1],)
-            ax[subplot_index].plot(t, m2, label="{} M3".format(label), linestyle="-.",alpha=alpha, color=motor_color, marker = marker)#, color=motorcolor[i][2],)
-            ax[subplot_index].plot(t, m3, label="{} M4".format(label), linestyle='--',alpha=alpha, color=motor_color, marker = marker)#color=motorcolor[i][3],
             ax[subplot_index].legend( loc='upper right', ncol=4)
 
             """

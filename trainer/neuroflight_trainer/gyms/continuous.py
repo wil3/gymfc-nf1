@@ -47,16 +47,16 @@ class ContinuousEnv(RewardEnv):
             self.last_command_y = self.y.copy()
             self.last_omega_target = self.omega_target.copy()
 
-            if self.version > 1:
-                if (self.omega_target == np.zeros(3)).all():
-                    self.omega_target = self.sample_target()
-                else:
-                    self.omega_target = np.zeros(3)
-            else:
+            if self.version == 1:
                 if self.np_random.rand() < 0.25:
                     self.omega_target = np.zeros(3)
                 else:
                     self.omega_target = self.sample_target()
+            else:
+                if (self.omega_target == np.zeros(3)).all():
+                    self.omega_target = self.sample_target()
+                else:
+                    self.omega_target = np.zeros(3)
 
 
 

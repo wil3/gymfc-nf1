@@ -80,7 +80,7 @@ register(
     id="gymfc_delta-v3",
     entry_point='neuroflight_trainer.gyms.delta:DeltaEnv',
     kwargs={
-        "max_rate": 600,
+        "max_rate": 300,
         "state_fn":state_error_deltaerror_y_deltaomega,
         #"state_fn":state_error_deltaerror_y,
         "action_bounds":[-1, 1],
@@ -96,11 +96,12 @@ register(
     id="gymfc_continuous-v1",
     entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
     kwargs={
-        "max_rate": 600,
+        "max_rate": 300,
         "state_fn":state_error_deltaerror_deltaomega,
         "action_bounds":[-1, 1],
         "max_sim_time": 61.44,
         "pulse_width":2.048,
+        "version":1,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )

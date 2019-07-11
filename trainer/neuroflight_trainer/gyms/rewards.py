@@ -41,6 +41,8 @@ class RewardEnv(BaseEnv):
         self.ys = []
         self.es = []
 
+        self.step_rise_reached = False
+
     def mse(self, e, n):
         return np.sum(np.power(e, 2))/n
 
@@ -89,13 +91,32 @@ class RewardEnv(BaseEnv):
         #    if (np.abs(self.true_error) <= threshold).all():
         if self.command_counter == 0: # start of new command
             self.ys = []
+            self.step_rise_reached = False
 
+        if (np.abs(self.true_error) <= threshold).all():
+            # Start collecting ys to analyze at the end
+            self.step_rise_reached = True
+
+        y_amplitude_reward = 0
+        max_diff_reward = 0
+
+        if self.sim_time > self.next_pulse_time:
+            if self.step_rise_reached:
+                # Big reward at the end
+                # we want these to go to 0
+                max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
+                y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+
+                max_allowed_diff = 0.1
+                if max_diff < max_allowed_diff:
+                    max_diff_reward = 2**(((max_allowed_diff - max_diff)/max_allowed_diff) * 26)
+
+                max_allowed_amplitude = 0.4
+                if y_amplitude < max_allowed_amplitude:
+                    y_amplitude_reward = 2**(((max_allowed_amplitude - y_amplitude)/max_allowed_amplitude) * 26)
+
+        """
         max_size = 128 
-        # let the rise and fall happ
-        #
-
-        y_amplitude = 0
-        max_diff = 0
         if (np.abs(self.true_error) <= threshold).all():
             if len(self.ys) < max_size:
                 self.ys.append(self.y)
@@ -103,24 +124,27 @@ class RewardEnv(BaseEnv):
                 self.ys.pop(0) # remove the oldest
                 self.ys.append(self.y)
 
-            max_diff =  1e6/2 * (1 - np.max(np.abs(np.diff(self.ys, axis=0)))) * e_scale
-            y_amplitude = 1e6/2 * (1 -  np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))) * scale
+            if len(self.ys) > 1:
+                ## TODO scale dont have linear
+                max_diff =  1e6/2 * (1 - np.max(np.abs(np.diff(self.ys, axis=0)))) * e_scale
+                y_amplitude = 1e6/2 * (1 -  np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))) * e_scale
+        """
 
-            """
+        """
             y_amplitude = 0
             max_diff = 0
             if self.command_counter > 2: 
                 max_diff = -1e4 * np.max(np.abs(np.diff(self.ys, axis=0)))
                 y_amplitude = -1e4 * np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
-            """
-                
-            """
+        """
+            
+        """
             if max_diff <= max_allowed_diff:
                 #TODO change to step waves
                 if (np.abs(self.true_error) <= threshold).all():
                     #e_scale = (np.linalg.norm([error_band]*3) - np.linalg.norm(self.true_error))
                     y_diff_reward = 1e6 * (max_allowed_diff**scale - max_diff**scale)# * e_scale
-            """
+        """
 
         
         #if (self.omega_target == np.zeros(3)).all():
@@ -128,17 +152,28 @@ class RewardEnv(BaseEnv):
         #        min_y_reward += 1e6 * (0.15 - np.average(self.y))
         #else:
         min_y_reward = 0
-        if (np.abs(self.true_error) <= threshold).all():
+
+        if self.version == 1:
             if (self.omega_target == np.zeros(3)).all():
                 y_zero = 0.15
-                if (self.y <= y_zero).all():
-                    min_y_reward += 1e6 * (y_zero - np.average(self.y)) * e_scale
+                if (self.y > y_zero).any():
+                    min_y_reward = -1e10 * np.sum(self.y)
+
+            else:
+                min_y_reward = -np.sum(self.y) 
+        else:
+            if (np.abs(self.true_error) <= threshold).all():
+                if (self.omega_target == np.zeros(3)).all():
+                    y_zero = 0.15
+                    if (self.y <= y_zero).all():
+                        min_y_reward += 1e6 * (y_zero - np.average(self.y)) * e_scale
             """
             if self.version == 3:
                 if (self.omega_target == np.zeros(3)).all():
                     if np.average(self.y) <= 0.15:
                         min_y_reward += 1e6 * (0.15 - np.average(self.y))
             """
+
 
         #e_penalty = 0
         #if self.version == 2:
@@ -148,8 +183,8 @@ class RewardEnv(BaseEnv):
         e_penalty = -np.sum(np.abs(self.true_error)**2)#* (step_time > delay)
 
         rewards = [
-            max_diff,
-            y_amplitude,
+            max_diff_reward,
+            y_amplitude_reward,
             #y_diff_reward,
             min_y_reward,
             #min_y,
@@ -364,6 +399,7 @@ class RewardEnv(BaseEnv):
         self.stage = 0
         self.ys = []
         self.es = []
+        self.step_rise_reached = False
         return super().reset()
 
     def oscillation_u_penalty(self):
