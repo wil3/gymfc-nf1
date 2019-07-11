@@ -115,7 +115,7 @@ register(
         "action_bounds":[-1, 1],
         "max_sim_time": 61.44,
         "pulse_width":1.024,
-        "version":3,
+        "version":2,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )

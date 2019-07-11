@@ -150,9 +150,11 @@ class ContinuousEnv(RewardEnv):
         rand = self.omega_target[:]
         while (self.last_omega_target == rand).all():
         """
-        mask = np.zeros(3)
-        mask[self.np_random.randint(0, 3)] = 1
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
+
+
+        single_ax_mask = np.zeros(3)
+        single_ax_mask[self.np_random.randint(0, 3)] = 1
+        return self.np_random.randint(-self.max_rate, self.max_rate, size=3) * single_ax_mask
         #return np.array([self.max_rate]*3) * self.np_random.choice([0,1], size=3) * self.np_random.choice([-1,1], size=3)
 
 

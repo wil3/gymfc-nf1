@@ -71,6 +71,7 @@ class RewardEnv(BaseEnv):
         max_allowed_diff = 0.4
         scale = 0.2
         delay = 0.3 #0.25
+        min_y_reward = 0
 
         step_time =  (self.sim_time-self.command_start_time) 
         #y_diff = np.abs(self.y - self.last_y)
@@ -110,12 +111,17 @@ class RewardEnv(BaseEnv):
                 y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
 
                 max_allowed_diff = 0.1
-                if max_diff < max_allowed_diff:
-                    max_diff_reward = 2**(((max_allowed_diff - max_diff)/max_allowed_diff) * 26)
+                #if max_diff < max_allowed_diff:
+                max_diff_reward = 2**((1 - max_diff) * 26)
+                    #print ("t=", self.sim_time, " ", max_diff_reward)
 
                 max_allowed_amplitude = 0.4
-                if y_amplitude < max_allowed_amplitude:
-                    y_amplitude_reward = 2**(((max_allowed_amplitude - y_amplitude)/max_allowed_amplitude) * 26)
+                #if y_amplitude < max_allowed_amplitude:
+                y_amplitude_reward = 2**((1 - y_amplitude) * 26)
+                    #print ("t=", self.sim_time, " ", y_amplitude_reward)
+
+                #if self.version == 2:
+                min_y_reward += 2**((1 - np.average(self.ys))*25)
 
         """
         max_size = 128 
@@ -153,10 +159,11 @@ class RewardEnv(BaseEnv):
         #    if np.average(self.y) < 0.15:
         #        min_y_reward += 1e6 * (0.15 - np.average(self.y))
         #else:
-        min_y_reward = 0
 
-        if (np.abs(self.true_error) <= threshold).all():
-            min_y_reward += 2**((1 - np.average(self.y))*26) * e_scale
+        if self.version == 1:
+            if (np.abs(self.true_error) <= threshold).all():
+                # max 67,108,864
+                min_y_reward += 2**((1 - np.average(self.y))*25) * e_scale
         """
         if self.version == 1:
             if (self.omega_target == np.zeros(3)).all():
@@ -204,7 +211,7 @@ class RewardEnv(BaseEnv):
             self.doing_nothing_penalty(),
         ]
 
-        #if self.sim_time < 4:
+        #if self.sim_time < 2:
         #    print ("t=", self.sim_time, " ", rewards)
 
         # Ep summary
