@@ -85,7 +85,6 @@ class RewardEnv(BaseEnv):
         if (step_time > delay):
             e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
 
-        self.ys.append(self.y)
         self.es.append(self.true_error)
         #if self.command_counter % 64 == 0:
         #    if (np.abs(self.true_error) <= threshold).all():
@@ -96,6 +95,9 @@ class RewardEnv(BaseEnv):
         if (np.abs(self.true_error) <= threshold).all():
             # Start collecting ys to analyze at the end
             self.step_rise_reached = True
+
+        if self.step_rise_reached:
+            self.ys.append(self.y)
 
         y_amplitude_reward = 0
         max_diff_reward = 0
@@ -153,6 +155,9 @@ class RewardEnv(BaseEnv):
         #else:
         min_y_reward = 0
 
+        if (np.abs(self.true_error) <= threshold).all():
+            min_y_reward += 2**((1 - np.average(self.y))*26) * e_scale
+        """
         if self.version == 1:
             if (self.omega_target == np.zeros(3)).all():
                 y_zero = 0.15
@@ -164,15 +169,16 @@ class RewardEnv(BaseEnv):
         else:
             if (np.abs(self.true_error) <= threshold).all():
                 if (self.omega_target == np.zeros(3)).all():
-                    y_zero = 0.15
+                    y_zero = 0.25
                     if (self.y <= y_zero).all():
                         min_y_reward += 1e6 * (y_zero - np.average(self.y)) * e_scale
-            """
+        """
+        """
             if self.version == 3:
                 if (self.omega_target == np.zeros(3)).all():
                     if np.average(self.y) <= 0.15:
                         min_y_reward += 1e6 * (0.15 - np.average(self.y))
-            """
+        """
 
 
         #e_penalty = 0
@@ -197,6 +203,9 @@ class RewardEnv(BaseEnv):
             -1e9 * np.sum(self.oversaturation_high()),
             self.doing_nothing_penalty(),
         ]
+
+        #if self.sim_time < 4:
+        #    print ("t=", self.sim_time, " ", rewards)
 
         # Ep summary
         self.episode_errors.append(np.abs(self.true_error))
