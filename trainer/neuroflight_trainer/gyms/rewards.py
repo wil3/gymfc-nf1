@@ -96,7 +96,8 @@ class RewardEnv(BaseEnv):
                 y_amplitude_reward = (1 - y_amplitude**scale) * percent_steps_inband
                 min_y_reward = (1 - np.average(self.ys)**scale) * percent_steps_inband
 
-                #print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
+                if percent_steps_inband > 1:
+                    print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
 
 
         err_rad = np.array(list(map(math.radians, self.true_error)))# / math.radians(self.max_rate)
@@ -105,9 +106,9 @@ class RewardEnv(BaseEnv):
         e_penalty = -np.sum(self.true_error**2)#* (step_time > delay)
 
         rewards = [
-            #max_diff_reward,
-            #y_amplitude_reward,
-            #min_y_reward,
+            max_diff_reward,
+            y_amplitude_reward,
+            min_y_reward,
 
             e_penalty,
             -1e9 * np.sum(self.oversaturation_high()),
