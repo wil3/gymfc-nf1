@@ -47,16 +47,20 @@ class ContinuousEnv(RewardEnv):
             self.last_command_y = self.y.copy()
             self.last_omega_target = self.omega_target.copy()
 
-            if self.version == 1:
-                if self.np_random.rand() < 0.25:
-                    self.omega_target = np.zeros(3)
-                else:
-                    self.omega_target = self.sample_target()
+            #if self.version == 1:
+
+            self.omega_target = self.sample_target()
+            """
+            if self.np_random.rand() < 0.25:
+                self.omega_target = np.zeros(3)
+            else:
+                self.omega_target = self.sample_target()
             else:
                 if (self.omega_target == np.zeros(3)).all():
                     self.omega_target = self.sample_target()
                 else:
                     self.omega_target = np.zeros(3)
+            """
 
 
 
@@ -154,7 +158,7 @@ class ContinuousEnv(RewardEnv):
 
         single_ax_mask = np.zeros(3)
         single_ax_mask[self.np_random.randint(0, 3)] = 1
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3) * single_ax_mask
+        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * single_ax_mask
         #return np.array([self.max_rate]*3) * self.np_random.choice([0,1], size=3) * self.np_random.choice([-1,1], size=3)
 
 

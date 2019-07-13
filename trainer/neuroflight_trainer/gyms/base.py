@@ -88,10 +88,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
             seed = int(time.time()* 1e6) 
             self.seed(seed)
 
-        if self.version == 4:
-            self.y = np.clip(action, 0, 1)
-        else:
-            self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
+        self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
 
 
         # XXX New, mix in additional, proportional throttle

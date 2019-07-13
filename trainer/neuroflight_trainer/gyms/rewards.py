@@ -67,6 +67,68 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
+        y_amplitude_reward = 0
+        max_diff_reward = 0
+        min_y_reward = 0
+
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+            self.es = []
+
+
+        #threshold = np.maximum(np.abs(self.omega_target) * 0.37, np.array([37]*3)) 
+        threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
+
+        self.es.append(np.abs(self.true_error))
+        self.ys.append(self.y)
+
+        delay = 64
+
+        if self.sim_time > self.next_pulse_time: # end of step
+            steps_in_band = np.sum((self.es < threshold).all(axis=1))
+            percent_steps_inband = steps_in_band/len(self.es)
+            if len(self.ys) > 1:
+                max_diff = np.max(np.abs(np.diff(self.ys[delay:], axis=0)))
+                y_amplitude = np.max(np.max(self.ys[delay:], axis=0) - np.min(self.ys, axis=0))
+
+                scale = 0.2
+                max_diff_reward = (1 - max_diff**scale) * percent_steps_inband
+                y_amplitude_reward = (1 - y_amplitude**scale) * percent_steps_inband
+                min_y_reward = (1 - np.average(self.ys)**scale) * percent_steps_inband
+
+                #print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
+
+
+        err_rad = np.array(list(map(math.radians, self.true_error)))# / math.radians(self.max_rate)
+        max_rad = math.radians(self.max_rate) * 1.37
+        #e_penalty = -np.clip(np.sum(np.abs(err_rad))/(max_rad*3), 0, 1)
+        e_penalty = -np.sum(self.true_error**2)#* (step_time > delay)
+
+        rewards = [
+            #max_diff_reward,
+            #y_amplitude_reward,
+            #min_y_reward,
+
+            e_penalty,
+            -1e9 * np.sum(self.oversaturation_high()),
+            self.doing_nothing_penalty(),
+        ]
+
+        #if self.sim_time < 2:
+        #    print ("t=", self.sim_time, " ", rewards)
+
+        # Ep summary
+        self.episode_errors.append(np.abs(self.true_error))
+        self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            print ("Ep ", self.ep_counter, " MAE=", ave_ep_error, " R=", ave_r)
+
+        return np.sum(rewards)
+
+
+    def compute_rewardX(self):
         y_diff_reward = 0
         max_allowed_diff = 0.4
         scale = 0.2
@@ -81,16 +143,18 @@ class RewardEnv(BaseEnv):
                                             np.array([10]*3)
         ) 
 
+        """
         e_scale = 1
         #if self.version == 2:
         if (step_time > delay):
             e_scale =  np.average(1 - (np.abs(self.true_error) / np.abs(threshold)))
+        """
 
-        self.es.append(self.true_error)
         #if self.command_counter % 64 == 0:
         #    if (np.abs(self.true_error) <= threshold).all():
         if self.command_counter == 0: # start of new command
             self.ys = []
+            self.es = []
             self.step_rise_reached = False
 
         if (np.abs(self.true_error) <= threshold).all():
@@ -99,29 +163,35 @@ class RewardEnv(BaseEnv):
 
         if self.step_rise_reached:
             self.ys.append(self.y)
+            self.es.append(self.true_error)
 
         y_amplitude_reward = 0
         max_diff_reward = 0
 
-        if self.sim_time > self.next_pulse_time:
+        if self.sim_time > self.next_pulse_time: # end of step
             if self.step_rise_reached:
-                # Big reward at the end
-                # we want these to go to 0
-                max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
-                y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
 
-                max_allowed_diff = 0.1
-                #if max_diff < max_allowed_diff:
-                max_diff_reward = 2**((1 - max_diff) * 26)
-                    #print ("t=", self.sim_time, " ", max_diff_reward)
+                
+                if len(self.es) > 1 and len(self.ys) > 1:
+                    e_scale =  1/np.average(np.abs(self.es))
 
-                max_allowed_amplitude = 0.4
-                #if y_amplitude < max_allowed_amplitude:
-                y_amplitude_reward = 2**((1 - y_amplitude) * 26)
-                    #print ("t=", self.sim_time, " ", y_amplitude_reward)
+                    # Big reward at the end
+                    # we want these to go to 0
+                    max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
+                    y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
 
-                #if self.version == 2:
-                min_y_reward += 2**((1 - np.average(self.ys))*25)
+                    max_allowed_diff = 0.1
+                    #if max_diff < max_allowed_diff:
+                    max_diff_reward = 2**((1 - max_diff) * 32) * e_scale
+                        #print ("t=", self.sim_time, " ", max_diff_reward)
+
+                    max_allowed_amplitude = 0.4
+                    #if y_amplitude < max_allowed_amplitude:
+                    y_amplitude_reward = 2**((1 - y_amplitude) * 32) * e_scale
+                        #print ("t=", self.sim_time, " ", y_amplitude_reward)
+
+                    #if self.version == 2:
+                    min_y_reward = 2**((1 - np.average(self.ys))*32) * e_scale
 
         """
         max_size = 128 
@@ -160,11 +230,11 @@ class RewardEnv(BaseEnv):
         #        min_y_reward += 1e6 * (0.15 - np.average(self.y))
         #else:
 
+        """
         if self.version == 1:
             if (np.abs(self.true_error) <= threshold).all():
                 # max 67,108,864
                 min_y_reward += 2**((1 - np.average(self.y))*25) * e_scale
-        """
         if self.version == 1:
             if (self.omega_target == np.zeros(3)).all():
                 y_zero = 0.15
@@ -359,13 +429,13 @@ class RewardEnv(BaseEnv):
         # No control signal being used
 
     
-        step_time =  (self.sim_time-self.command_start_time) 
+        #step_time =  (self.sim_time-self.command_start_time) 
     
         # If new command and the output has not changed penalize
         if not (self.last_omega_target == self.omega_target).all():
             # if there is a new command and the agent
             # never changes the output then penalize
-            if step_time > self.stepsize:#*2: 
+            if self.command_counter > 1:#*2: 
                 if (self.last_command_y == self.y).all() and not self.command_did_change: 
                     penalty -= 1e9 
                 else:
