@@ -110,7 +110,7 @@ register(
     id="gymfc_continuous-v2",
     entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
     kwargs={
-        "max_rate": 300,
+        "max_rate": 1200,
         "state_fn":state_error_deltaerror_deltaomega,
         "action_bounds":[-1, 1],
         "max_sim_time": 61.44,

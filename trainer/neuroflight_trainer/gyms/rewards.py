@@ -37,26 +37,12 @@ class RewardEnv(BaseEnv):
         self.message_once = False
         self.show_stage2_message = False
         self.ep_rewards = []
+        self.ep_inband_counter = 0 
 
         self.ys = []
         self.es = []
 
         self.step_rise_reached = False
-
-    def mse(self, e, n):
-        return np.sum(np.power(e, 2))/n
-
-    def itae(self, t, e):
-        return np.sum(t * np.abs(e))
-
-    def iae(self, e):
-        return np.sum(np.abs(e))
-
-    def ise(self, e):
-        return np.sum(np.power(e, 2))
-
-    def itse(self, t, e):
-        return np.sum(t * np.power(e, 2))
 
     def is_target_reached(self):
         threshold = np.maximum(
@@ -66,45 +52,110 @@ class RewardEnv(BaseEnv):
         return ((np.abs(self.imu_angular_velocity_rpy) >= (np.abs(self.omega_target) - threshold) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
-    def compute_reward(self):
+
+
+    def compute_reward_penalties(self):
         y_amplitude_reward = 0
         max_diff_reward = 0
         min_y_reward = 0
 
+        delay = 10 
+        scale = 0.2
+
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+
+        if self.command_counter > delay: # start of new command
+            self.ys.append(self.y)
+
+        if len(self.ys) > 1:
+            max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
+            max_diff_reward =  -100 * max_diff
+            min_y_reward = -10 * np.average(self.ys)
+
+
+        e_penalty = -np.sum(self.true_error**2)#* (step_time > delay)
+
+        rewards = [
+            max_diff_reward,
+            #y_amplitude_reward,
+            min_y_reward,
+
+            e_penalty,
+            -1e9 * np.sum(self.oversaturation_high()),
+            self.doing_nothing_penalty(),
+        ]
+
+        #if self.sim_time < 2:
+        #    print ("t=", self.sim_time, " ", rewards)
+
+        # Ep summary
+        self.episode_errors.append(np.abs(self.true_error))
+        self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            print ("Ep ", self.ep_counter, " MAE=", ave_ep_error, " R=", ave_r)
+
+        return np.sum(rewards)
+
+
+    #def near_target(self):
+    #    np.abs(self.omega_target) * percent_near
+    def compute_reward(self):
+        y_amplitude_reward = 0
+        max_diff_reward = 0
+        min_y_reward = 0
+        delay = 300 
+        coeff = 12
+        max_allowed_diff = 0.1
+        max_allowed_amplitude = 0.4
+
         if self.command_counter == 0: # start of new command
             self.ys = []
             self.es = []
+            #self.step_rise_reached = False
+
+        #rising = np.maximum(np.abs(self.omega_target) * 0.37, np.array([20]*3)) 
+        #if (np.abs(self.true_error) <= rising).all():
+            # Start collecting ys to analyze at the end
+        #    self.step_rise_reached = True
 
 
-        #threshold = np.maximum(np.abs(self.omega_target) * 0.37, np.array([37]*3)) 
         threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
 
-        self.es.append(np.abs(self.true_error))
-        self.ys.append(self.y)
 
-        delay = 64
+        if self.command_counter > delay:
+            self.ep_inband_counter += (np.abs(self.true_error) <= threshold).all()
 
-        if self.sim_time > self.next_pulse_time: # end of step
-            steps_in_band = np.sum((self.es < threshold).all(axis=1))
-            percent_steps_inband = steps_in_band/len(self.es)
+            self.es.append(np.abs(self.true_error))
+            self.ys.append(self.y)
+
+            percent_steps_inband = 1
+            if len(self.es) > 1:
+                steps_in_band = np.sum((self.es <= threshold).all(axis=1))
+                percent_steps_inband = steps_in_band/len(self.es)
+
             if len(self.ys) > 1:
-                max_diff = np.max(np.abs(np.diff(self.ys[delay:], axis=0)))
-                y_amplitude = np.max(np.max(self.ys[delay:], axis=0) - np.min(self.ys, axis=0))
+                y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+                if y_amplitude <= max_allowed_amplitude:
+                    y_amplitude_reward = 2**(coeff * (max_allowed_amplitude - y_amplitude)/max_allowed_amplitude) * percent_steps_inband
 
-                scale = 0.2
-                max_diff_reward = (1 - max_diff**scale) * percent_steps_inband
-                y_amplitude_reward = (1 - y_amplitude**scale) * percent_steps_inband
-                min_y_reward = (1 - np.average(self.ys)**scale) * percent_steps_inband
+                max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
+                if max_diff <= max_allowed_diff:
+                    max_diff_reward =    2**(coeff * (max_allowed_diff - max_diff)/max_allowed_diff) * percent_steps_inband
+                
+                
+                min_y_reward = 2**(coeff *  (1 - np.average(self.ys))) * percent_steps_inband
+                
 
-                if percent_steps_inband > 1:
-                    print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
+            #if percent_steps_inband > 0:
+            #    print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
 
+        e_penalty = -np.sum(self.true_error**2)* (self.command_counter > delay)
 
-        err_rad = np.array(list(map(math.radians, self.true_error)))# / math.radians(self.max_rate)
-        max_rad = math.radians(self.max_rate) * 1.37
-        #e_penalty = -np.clip(np.sum(np.abs(err_rad))/(max_rad*3), 0, 1)
-        e_penalty = -np.sum(self.true_error**2)#* (step_time > delay)
-
+        # Try and reduce initial pulse
+        min_y_reward += 10 * (1 - np.average(self.y))
         rewards = [
             max_diff_reward,
             y_amplitude_reward,
@@ -124,7 +175,68 @@ class RewardEnv(BaseEnv):
         if self.sim_time >= self.max_sim_time:#done
             ave_r = np.average(self.ep_rewards, axis=0)
             ave_ep_error = np.average(self.episode_errors, axis=0)
-            print ("Ep ", self.ep_counter, " MAE=", ave_ep_error, " R=", ave_r)
+            p_inband = 100*(self.ep_inband_counter/len(self.ep_rewards))
+            print ("Ep= ", self.ep_counter, " % inband={:.5}".format(p_inband), " MAE=", ave_ep_error, " R=", ave_r)
+
+        return np.sum(rewards)
+
+    def compute_reward_delayed_till_end(self):
+        y_amplitude_reward = 0
+        max_diff_reward = 0
+        min_y_reward = 0
+
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+            self.es = []
+
+
+        #threshold = np.maximum(np.abs(self.omega_target) * 0.37, np.array([37]*3)) 
+        threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
+
+        if self.command_counter == 300: # 0.3 seconds
+            self.es.append(np.abs(self.true_error))
+
+        self.ys.append(self.y)
+
+        delay = 64
+        scale = 0.2
+        if self.sim_time > self.next_pulse_time: # end of step
+            steps_in_band = np.sum((self.es < threshold).all(axis=1))
+            percent_steps_inband = steps_in_band/len(self.es)
+            if len(self.ys) > 1:
+                max_diff = np.max(np.abs(np.diff(self.ys[delay:], axis=0)))
+                y_amplitude = np.max(np.max(self.ys[delay:], axis=0) - np.min(self.ys, axis=0))
+
+                coeff = 1e4
+                max_diff_reward = coeff * (1 - max_diff**scale) * percent_steps_inband
+                y_amplitude_reward = coeff *  (1 - y_amplitude**scale) * percent_steps_inband
+                min_y_reward = coeff *  (1 - np.average(self.ys)**scale) * percent_steps_inband
+
+                #if percent_steps_inband > 0:
+                #    print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
+
+        e_penalty = -np.sum(self.true_error**2)#* (step_time > delay)
+
+        rewards = [
+            max_diff_reward,
+            #y_amplitude_reward,
+            min_y_reward,
+
+            e_penalty,
+            -1e9 * np.sum(self.oversaturation_high()),
+            self.doing_nothing_penalty(),
+        ]
+
+        #if self.sim_time < 2:
+        #    print ("t=", self.sim_time, " ", rewards)
+
+        # Ep summary
+        self.episode_errors.append(np.abs(self.true_error))
+        self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            print ("Ep= ", self.ep_counter, " MAE=", ave_ep_error, " R=", ave_r)
 
         return np.sum(rewards)
 
@@ -487,6 +599,7 @@ class RewardEnv(BaseEnv):
         self.ys = []
         self.es = []
         self.step_rise_reached = False
+        self.ep_inband_counter = 0
         return super().reset()
 
     def oscillation_u_penalty(self):

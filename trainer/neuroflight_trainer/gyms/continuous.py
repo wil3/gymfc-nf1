@@ -49,18 +49,18 @@ class ContinuousEnv(RewardEnv):
 
             #if self.version == 1:
 
-            self.omega_target = self.sample_target()
             """
+            self.omega_target = self.sample_target()
             if self.np_random.rand() < 0.25:
                 self.omega_target = np.zeros(3)
             else:
                 self.omega_target = self.sample_target()
             else:
-                if (self.omega_target == np.zeros(3)).all():
-                    self.omega_target = self.sample_target()
-                else:
-                    self.omega_target = np.zeros(3)
             """
+            if (self.omega_target == np.zeros(3)).all():
+                self.omega_target = self.sample_target()
+            else:
+                self.omega_target = np.zeros(3)
 
 
 

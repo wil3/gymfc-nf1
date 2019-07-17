@@ -40,8 +40,8 @@ if __name__ == '__main__':
     #schedule = "constant"
     step_size = 1e-4 
     #step_size = 5e-5
-    horizon = 1024 
-    #horizon = 512
+    #horizon = 1024 
+    horizon = 512
 
 
     #horizon = 2048 
@@ -52,7 +52,7 @@ if __name__ == '__main__':
     epochs = 5 
     gamma = 0.99
 
-    env_id = "gymfc_continuous-v2"
+    env_id = "gymfc_continuous-v1"
     #env_id = "gymfc_delta-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
