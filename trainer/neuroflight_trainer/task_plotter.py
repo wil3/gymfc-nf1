@@ -260,14 +260,15 @@ class TaskPlotter:
                 desired_rpy  = flight_desired_rpy
 
         if dbg_len == 0:
-            num_subplots = 6
+            num_subplots = 5
         else:
             num_subplots = 8
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
         f.set_size_inches(10, 5)
         plt.setp([a.get_xticklabels() for a in f.axes[:-1]], visible=False)
 
-        t = np.array(range(len(desired_rpy[:,0])))
+        # Take the steps then convert to time by step size
+        t = np.array(range(len(desired_rpy[:,0]))) * 0.001
 
         r_ref_label = "$\Omega^*_\phi$"
         p_ref_label = "$\Omega^*_\\theta$"
@@ -399,7 +400,8 @@ class TaskPlotter:
         ax[1].set_ylabel("Pitch ({})".format(self.unit_rotation))
         ax[2].set_ylabel("Yaw ({})".format(self.unit_rotation))
         # Since we have a shcared X axis, set the last one
-        ax[-1].set_xlabel("Steps (s)")
+        #ax[-1].set_xlabel("Steps (s)")
+        ax[-1].set_xlabel("Time (s)")
 
         #plt.show()
 
@@ -721,20 +723,76 @@ class TaskPlotter:
     def read_cache(self):
         pass
 
-    def mse(self, e, n):
-        return np.sum(np.power(e, 2))/n
+    def mae(self, e, n):
+        return np.sum(np.abs(e), axis=0)/n
 
-    def itae(self, t, e):
-        return np.sum(t * np.abs(e))
+    def mse(self, e, n):
+        return np.sum(np.power(e, 2), axis=0)/n
+
 
     def iae(self, e):
-        return np.sum(np.abs(e))
+        return np.sum(np.abs(e), axis=0)
 
     def ise(self, e):
-        return np.sum(np.power(e, 2))
+        return np.sum(np.power(e, 2), axis=0)
+
+    def itae(self, t, e):
+        ts = np.transpose(np.array([t,]*3))
+        return np.sum(ts * np.abs(e), axis=0)
 
     def itse(self, t, e):
-        return np.sum(t * np.power(e, 2))
+        ts = np.transpose(np.array([t,]*3))
+        return np.sum(ts * np.power(e, 2), axis=0)
+
+
+    def print_metrics(self):
+        """ Take the average metrics from all files in a directory"""
+        d = self.flight_log_dirs[0]
+        onlyfiles = [os.path.join(d, f) for f in os.listdir(d) if os.path.isfile(os.path.join(d, f))]
+        es = []
+        _mae = []
+        _mse = []
+        _iae = []
+        _ise = []
+        _itae = []
+        _itse = []
+
+        for filepath in onlyfiles:
+            (states, rewards, actions, actual_rpy, desired_rpy,
+             motor_velocity, dbg) = self.load_data(filepath, self.load_labels(filepath))
+            e = np.abs(actual_rpy - desired_rpy)
+            t = np.array(range(len(desired_rpy))) * 0.001
+            t_total = t[-1] - t[0]
+
+            mae = self.mae(e, len(e))
+            mse = self.mse(e, len(e))
+            iae = self.iae(e)/t_total
+            ise = self.ise(e)/t_total
+            itae = self.itae(t, e)/t_total
+            itse = self.itse(t, e)/t_total
+
+            _mae.append(mae)
+            _mse.append(mse)
+            _iae.append(iae)
+            _ise.append(ise)
+            _itae.append(itae)
+            _itse.append(itse)
+
+        mae = np.average(_mae, axis=0)
+        mse = np.average(_mse, axis=0)
+        iae = np.average(_iae, axis=0)
+        ise = np.average(_ise, axis=0)
+        itae = np.average(_itae, axis=0)
+        itse = np.average(_itse, axis=0)
+
+
+        print ("MAE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*mae, np.average(mae)))
+        print ("MSE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*mse, np.average(mse)))
+        print ("IAE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*iae, np.average(iae)))
+        print ("ISE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*ise, np.average(ise)))
+        print ("ITAE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*itae, np.average(itae)))
+        print ("ITSE={:,.2f} {:,.2f} {:,.2f} Ave={:,.2f}".format(*itse, np.average(itse)))
+
     def write_cache(self, cache, trial_id):
         data = []
         #print ("Cache=", cache)
@@ -1048,10 +1106,13 @@ class TaskPlotter:
 
             subplot_index += 1
 
+        """
         if len(rewards) > 0:
             ax[subplot_index].set_ylabel("Rewards")
             ax[subplot_index].plot(t, rewards)
             ax[subplot_index].set_yscale('symlog')
+        """
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('input', nargs="+", help='Single file or directory')
@@ -1059,6 +1120,7 @@ if __name__ == "__main__":
     parser.add_argument('--labels', help="")
     parser.add_argument('-f', '--plot-flight', action="store_true")
     parser.add_argument('-p', '--plot-progress', action="store_true")
+    parser.add_argument('-m', '--metrics', action="store_true")
 
     args = parser.parse_args()
     
@@ -1080,4 +1142,6 @@ if __name__ == "__main__":
         plotter.plot_progress()
 
 
+    if args.metrics:
+        plotter.print_metrics()
 

@@ -155,7 +155,7 @@ class RewardEnv(BaseEnv):
         e_penalty = -np.sum(self.true_error**2)* (self.command_counter > delay)
 
         # Try and reduce initial pulse
-        min_y_reward += 10 * (1 - np.average(self.y))
+        min_y_reward += 100 * (1 - np.average(self.y))
         rewards = [
             max_diff_reward,
             y_amplitude_reward,

@@ -7,17 +7,20 @@ import os.path
 import sys
 import numpy as np
 import math
+import gym
 
 import traceback
 import time
 import queue
 from multiprocessing import Process,Queue
 from neuroflight_trainer.trainers.fc_learning_utils import FlightLog
-#from neuroflight_trainer.trainers.tensorforce_trainer.openai_gym import GymFCEnv
-from neuroflight_trainer.gyms.neuroflight_continuous_random_commands import GyroErrorGyroDeltaErrorNoReturnToZeroEnv
-from tensorforce.contrib.openai_gym import OpenAIGym
+#from tensorforce.contrib.openai_gym import OpenAIGym
 from neuroflight_trainer.trainers.pid import  PIDController
 
+
+from neuroflight_trainer.gyms.gymfcv1_port import GymFCPortEnv
+
+#from gymfc.envs.attitude_control_env import GyroErrorESCVelocityFeedbackEnv
 
 
 def action_to_control_signal(action, action_low, action_high):
@@ -178,37 +181,37 @@ def execute_flight(env, pi, num_trials, flight_log, discover_envelope=False, env
     if sp:
         setpoints.append(sp)
         # Force the command not to change
-        if hasattr(env.gym, "command_step_range"):
-            env.gym.command_step_range = [1e6, 1e7] 
+        if hasattr(env, "command_step_range"):
+            env.command_step_range = [1e6, 1e7] 
         else:
-            env.gym.command_time_range = [1e6, 1e7] 
+            env.command_time_range = [1e6, 1e7] 
 
     for i in range(num_trials):
         pi.reset()
         ob = env.reset()
         if len(setpoints) > 0:
-            env.gym.omega_target = np.array(setpoints.pop(0))
-            print ("Setpoint set at command line, setting to ", env.gym.omega_target)
+            env.omega_target = np.array(setpoints.pop(0))
+            print ("Setpoint set at command line, setting to ", env.omega_target)
         sim_time = 0
         actual = np.zeros(3)
         while True:
 
-            ac = pi.action(ob, env.gym.sim_time,env.gym.omega_target, env.gym.imu_angular_velocity_rpy)
+            ac = pi.action(ob, env.sim_time,env.omega_target, env.imu_angular_velocity_rpy)
             #print ("Input ", ob, " Output=", ac)
 
-            ob, done, reward = env.execute(ac)
-            #print ("OB=", ob, " RPY=", env.gym.imu_angular_velocity_rpy, " Target=", env.gym.omega_target)
-            #for key,value in env.gym.dbg.items():
+            ob, reward, done,  _ = env.step(ac)
+            #print ("OB=", ob, " RPY=", env.imu_angular_velocity_rpy, " Target=", env.omega_target)
+            #for key,value in env.dbg.items():
             #    print ("\t{}={:.4f}".format(key, value))
 
             flight_log.add(ob, 
                            reward, 
                            #ac, 
-                           env.gym.y,
-                           env.gym.imu_angular_velocity_rpy, 
-                           env.gym.omega_target,
-                           env.gym.esc_motor_angular_velocity,
-                           dbg=env.gym.dbg)
+                           env.y,
+                           env.imu_angular_velocity_rpy, 
+                           env.omega_target,
+                           env.esc_motor_angular_velocity,
+                           dbg=env.dbg)
 
             if done:
                 flight_log.save(ep_number, ob.shape[0])
@@ -246,16 +249,15 @@ def evaluate(gym_id,
              fixed=False, 
              trainer=None,
              sp=[]):
-    env = OpenAIGym(gym_id=gym_id)
     
+    env = gym.make(gym_id)
 
     try:
         
         #rank = MPI.COMM_WORLD.Get_rank()
-        workerseed = 0# seed + 1000000 * rank
         flight_log = FlightLog(evaluation_results_dir)
 
-        env.gym.seed(workerseed)
+        env.seed(seed)
 
         pi = None
         if trainer == "pid":
@@ -273,7 +275,7 @@ def evaluate(gym_id,
                 saver = tf.train.import_meta_graph(input_checkpoint + '.meta', clear_devices=True)
                 saver.restore(sess, input_checkpoint)
                 if trainer == "tensorforce":
-                    pi = TensorforcePolicy(sess, action_low=env.gym.action_space.low[0], action_high=env.gym.action_space.high[0])
+                    pi = TensorforcePolicy(sess, action_low=env.action_space.low[0], action_high=env.action_space.high[0])
                 elif trainer == "baselines":
                     pi = BaselinesPolicy(sess)
                 else:
@@ -400,7 +402,7 @@ if __name__ == "__main__":
     parser.add_argument('aircraftconfig', help="File path of the aircraft SDF.")
     parser.add_argument('--gym-id', default="gymfc_beta-v2")
     parser.add_argument('--num-trials', type=int, default=1)
-    parser.add_argument('--seed', help='RNG seed', type=int, default=17)
+    parser.add_argument('--seed', help='RNG seed', type=int, default=0)
     parser.add_argument('--log-dir', type=str, default='./', help="Evaluation result directory")
     parser.add_argument('--graph', type=str, help="Required if using a neural controller (ie not PID), if directory is given looks for checkpoint otherwise specify PB file", default='./')
     parser.add_argument('--trainer', type=str, help="baselines or tensorforce")

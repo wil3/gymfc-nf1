@@ -42,10 +42,11 @@ if __name__ == '__main__':
     #step_size = 5e-5
     #horizon = 1024 
     horizon = 512
+    #horizon = 500
 
 
     #horizon = 2048 
-    batchsize = 64 
+    batchsize = 32 
     #batchsize = 32 
     #horizon = 512 
     #batchsize = 2048 
@@ -59,7 +60,7 @@ if __name__ == '__main__':
    # env = gym.make("gymfc-v1")
 
     #env.noise_sigma = 3 
-    #env.noise_sigma = 6
+    #env.noise_sigma = 5
 
     train(
         env, 

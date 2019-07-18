@@ -10,6 +10,7 @@ neuroflight_trainer/gyms/base.py
 neuroflight_trainer/gyms/continuous.py
 neuroflight_trainer/gyms/delta.py
 neuroflight_trainer/gyms/gymfc_ref.py
+neuroflight_trainer/gyms/gymfcv1_port.py
 neuroflight_trainer/gyms/iter.py
 neuroflight_trainer/gyms/neuroflight_arxiv_trainer.py
 neuroflight_trainer/gyms/neuroflight_arxiv_trainer_gymfcv2_port.py
@@ -21,6 +22,7 @@ neuroflight_trainer/gyms/step.py
 neuroflight_trainer/trainers/__init__.py
 neuroflight_trainer/trainers/checkpoint_validator.py
 neuroflight_trainer/trainers/fc_learning_utils.py
+neuroflight_trainer/trainers/pid.py
 neuroflight_trainer/trainers/test_step_sim.py
 neuroflight_trainer/trainers/tensorforce_trainer/__init__.py
 neuroflight_trainer/trainers/tensorforce_trainer/gymfc_environment.py
