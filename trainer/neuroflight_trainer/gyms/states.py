@@ -1,6 +1,9 @@
 import numpy as np
 import math
 
+def state_degrees_error_deltaerror(local):
+    error_delta = local.measured_error - local.last_measured_error 
+    return np.concatenate([local.measured_error, error_delta]) 
 def state_error_deltaerror(local):
     err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)
     last_err_rad = np.array(list(map(math.radians, local.last_measured_error)))
@@ -34,6 +37,11 @@ def state_error_deltaerror_deltaomega(local):
 
     deltaomega = omega - last_omega
     return np.concatenate([err_rad, error_delta, deltaomega]) 
+
+def state_degrees_error_deltaerror_deltaomega(local):
+    error_delta = local.measured_error - local.last_measured_error
+    deltaomega = local.gyro - local.last_gyro
+    return np.concatenate([local.measured_error, error_delta, deltaomega]) 
 
 def state_error_deltaerror_omega_y_q(local):
     err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)

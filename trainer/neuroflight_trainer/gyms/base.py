@@ -53,6 +53,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.gyro = np.zeros(3) # This is the measurement with possible noise 
         self.last_gyro = np.zeros(3)
         self.ep_counter = 0
+        self.command_counter = 0
 
         super().__init__(aircraft_config=aircraft_config, verbose=False)
 
@@ -115,12 +116,13 @@ class BaseEnv(FlightControlEnv, gym.Env):
         #self.obs = self.step_sim(y)
 
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
-        self.measured_error = self.true_error.copy()
-        self.gyro = self.imu_angular_velocity_rpy.copy()
 
         if self.noise_sigma != 0:
-            self.gyro += self.np_random.normal(0, self.noise_sigma, size=3)
+            self.gyro = self.imu_angular_velocity_rpy.copy() + self.np_random.normal(0, self.noise_sigma, size=3)
             self.measured_error = self.omega_target - self.gyro
+        else:
+            self.gyro = self.imu_angular_velocity_rpy.copy()
+            self.measured_error = self.true_error.copy()
 
         #np.max(np.abs(omega_target))
         done = self.sim_time >= self.max_sim_time
@@ -135,8 +137,8 @@ class BaseEnv(FlightControlEnv, gym.Env):
         # call after state is called
         state = self.state_fn(self)
 
-        self.last_measured_error = self.measured_error
-        self.last_true_error = self.true_error
+        self.last_measured_error = self.measured_error.copy()
+        self.last_true_error = self.true_error.copy()
         self.iteration += 1
 
 
@@ -173,6 +175,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)
         self.obs = super().reset()
+        self.command_counter = 0
 
         return self.state_fn(self)
 

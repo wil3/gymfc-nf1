@@ -18,20 +18,42 @@ register(
     id="gymfc_step-v1",
     entry_point='neuroflight_trainer.gyms.step:StepEnv',
     kwargs={
-        "max_rate": 800,
-        "state_fn": state_error_omega_deltaomega,
+        "max_rate": 300,
+        #"state_fn":state_error_deltaerror_deltaomega,
+        "state_fn":state_degrees_error_deltaerror_deltaomega,
         "action_bounds":[-1, 1],
+        #"width":2.048,
+        "width":1.024,
+        "max_sim_time": 2.56,
+        "num_pulses": 3,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )
 register(
-    id="gymfc_step_e-q-v1",
+    id="gymfc_step-v2",
     entry_point='neuroflight_trainer.gyms.step:StepEnv',
     kwargs={
-        "max_rate": 1200,
+        "max_rate": 300,
+        #"state_fn":state_error_deltaerror_deltaomega,
+        #"state_fn":state_error_deltaerror_deltaomega,
+        "state_fn":state_degrees_error_deltaerror,
         "action_bounds":[-1, 1],
-        "state_fn": state_error_quat,
-        "num_inputs":7,
+        "width":1.024,
+        "max_sim_time": 2.56,
+        "num_pulses": 3,
+        "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
+    }
+)
+register(
+    id="gymfc_continuous-v7",
+    entry_point='neuroflight_trainer.gyms.continuous:ContinuousEnv',
+    kwargs={
+        "max_rate": 300,
+        "action_bounds":[-1, 1],
+        "state_fn":state_degrees_error_deltaerror,
+        "max_sim_time": 5.12,
+        "pulse_width":1.024,
+        "version":1,
         "aircraft_config":"/data/wil/projects/gymfc/training/software/gymfc-nf1/digitaltwin/models/nf1/model.sdf",
     }
 )

@@ -260,7 +260,7 @@ class TaskPlotter:
                 desired_rpy  = flight_desired_rpy
 
         if dbg_len == 0:
-            num_subplots = 5
+            num_subplots = 6 
         else:
             num_subplots = 8
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
@@ -1106,12 +1106,10 @@ class TaskPlotter:
 
             subplot_index += 1
 
-        """
         if len(rewards) > 0:
             ax[subplot_index].set_ylabel("Rewards")
             ax[subplot_index].plot(t, rewards)
             ax[subplot_index].set_yscale('symlog')
-        """
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

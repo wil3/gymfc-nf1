@@ -44,6 +44,8 @@ class RewardEnv(BaseEnv):
 
         self.step_rise_reached = False
 
+        self.prev_shaping = None
+
     def is_target_reached(self):
         threshold = np.maximum(
                                             np.abs(self.omega_target) * 0.1,
@@ -51,6 +53,210 @@ class RewardEnv(BaseEnv):
         ) 
         return ((np.abs(self.imu_angular_velocity_rpy) >= (np.abs(self.omega_target) - threshold) ) &
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
+
+
+
+
+
+    #def near_target(self):
+    #    np.abs(self.omega_target) * percent_near
+    def compute_reward_(self):
+        y_amplitude_reward = 0
+        max_diff_reward = 0
+        min_y_reward = 0
+        delay = 5 
+        coeff = 12
+        max_allowed_diff = 0.2
+        max_allowed_amplitude = 0.5
+
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+            self.es = []
+            #self.step_rise_reached = False
+        max_size = 128
+        if len(self.ys) < max_size:
+            self.ys.append(self.y)
+        else:
+            self.ys.pop(0) # remove the oldest
+            self.ys.append(self.y)
+
+        #rising = np.maximum(np.abs(self.omega_target) * 0.37, np.array([20]*3)) 
+        #if (np.abs(self.true_error) <= rising).all():
+            # Start collecting ys to analyze at the end
+        #    self.step_rise_reached = True
+
+
+        threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
+
+
+        self.ep_inband_counter += (np.abs(self.true_error) <= threshold).all()
+
+        self.es.append(np.abs(self.true_error))
+
+        percent_steps_inband = 1
+        if len(self.es) > 1:
+            steps_in_band = np.sum((self.es <= threshold).all(axis=1))
+            percent_steps_inband = steps_in_band/len(self.es)
+
+        if len(self.ys) > 1:
+            y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+            if y_amplitude <= max_allowed_amplitude:
+                y_amplitude_reward = 2**(coeff * (max_allowed_amplitude - y_amplitude)/max_allowed_amplitude) * percent_steps_inband
+
+            max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
+            if max_diff <= max_allowed_diff:
+                max_diff_reward =    2**(coeff * (max_allowed_diff - max_diff)/max_allowed_diff) * percent_steps_inband
+            
+            coeff = 14 
+            min_y_reward = 2**(coeff *  (1 - np.average(self.ys))) * percent_steps_inband
+            
+        # Because we delay error, an agent can overshoot without penalty
+        # add this to make sure they dont do it
+        #overshoot_penalty = -1e6 * np.sum(self.overshoot(threshold) * np.abs(self.true_error)) * (self.command_counter <= delay)
+
+        e_penalty = -np.sum(self.true_error**2)#* (self.command_counter > delay)
+
+        # Try and reduce initial pulse
+        
+        """
+        if (self.omega_target == np.zeros(3)).all():
+            if (self.y < 0.2).all():
+                min_y_reward += 2**(14 * (0.2 - np.average(self.y)))
+        else:
+            min_y_reward += 1000 * (1 - np.average(self.y))
+        """
+        min_y_reward += 10 * (1 - np.average(self.y))
+
+        rewards = [
+            max_diff_reward,
+            y_amplitude_reward,
+            min_y_reward,
+
+            #overshoot_penalty,
+            e_penalty,
+            -1e9 * np.sum(self.oversaturation_high()),
+            self.doing_nothing_penalty(),
+        ]
+
+        #if self.sim_time < 2:
+        #    print ("t=", self.sim_time, " ", rewards)
+
+        # Ep summary
+        self.episode_errors.append(np.abs(self.true_error))
+        self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            p_inband = 100*(self.ep_inband_counter/len(self.ep_rewards))
+            print ("Ep= ", self.ep_counter, " % inband={:.5}".format(p_inband), " MAE=", ave_ep_error, " R=", ave_r)
+
+        return np.sum(rewards)
+
+    def compute_reward(self):
+        #-np.linalg.norm(self.true_error)
+
+        reward = 0
+        shaping = \
+            -np.linalg.norm(self.true_error)
+            #-np.sum(np.abs(self.true_error))
+        #            (np.sum(np.abs(self.last_true_error) - np.abs(self.true_error)))
+
+
+        if self.prev_shaping is not None:
+            reward = shaping - self.prev_shaping
+        self.prev_shaping = shaping
+
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+            self.es = []
+        self.es.append(np.abs(self.true_error))
+        self.ys.append(self.y)
+        threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
+        steps_in_band = np.sum((self.es <= threshold).all(axis=1))
+        percent_steps_inband = steps_in_band/len(self.es)
+
+        #If within bounds give positive reward
+        reward += 10 * (1 - np.average(self.ys)) * (np.abs(self.true_error) <= threshold).all()  
+        reward += self.doing_nothing_penalty(penalty=5)
+
+        # Ep summary
+        self.ep_inband_counter += (np.abs(self.true_error) <= threshold).all()
+        self.episode_errors.append(np.abs(self.true_error))
+        #self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            #ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            p_inband = 100*(self.ep_inband_counter/len(self.episode_errors))
+            print ("Ep= ", self.ep_counter, " % inband={:.5}".format(p_inband), " E %=", ave_ep_error)
+                   #, " R=", ave_r)
+
+        return reward
+
+    def compute_rewardB(self):
+        y_amplitude_reward = 0
+        max_diff_reward = 0
+        min_y_reward = 0
+        delay = 300 
+        coeff = 12
+        max_allowed_diff = 0.1
+        max_allowed_amplitude = 0.4
+
+        if self.command_counter == 0: # start of new command
+            self.ys = []
+            self.es = []
+
+
+        threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
+
+        if self.command_counter > delay:
+            self.ep_inband_counter += (np.abs(self.true_error) <= threshold).all()
+
+            self.es.append(np.abs(self.true_error))
+            self.ys.append(self.y)
+
+            percent_steps_inband = 1
+            if len(self.es) > 1:
+                steps_in_band = np.sum((self.es <= threshold).all(axis=1))
+                percent_steps_inband = steps_in_band/len(self.es)
+
+            if len(self.ys) > 1:
+                y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
+                if y_amplitude <= max_allowed_amplitude:
+                    y_amplitude_reward = 2**(coeff * (max_allowed_amplitude - y_amplitude)/max_allowed_amplitude) * percent_steps_inband
+
+                max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
+                if max_diff <= max_allowed_diff:
+                    max_diff_reward =    2**(coeff * (max_allowed_diff - max_diff)/max_allowed_diff) * percent_steps_inband
+                min_y_reward = 2**(coeff *  (1 - np.average(self.ys))) * percent_steps_inband
+
+        e_penalty = -np.sum(self.true_error**2)#* (self.command_counter > delay)
+
+        # Try and reduce initial pulse
+        min_y_reward += 10 * (1 - np.average(self.y))
+        rewards = [
+            #max_diff_reward,
+            #y_amplitude_reward,
+            #min_y_reward,
+
+            e_penalty,
+            -1e9 * np.sum(self.oversaturation_high()),
+            self.doing_nothing_penalty(),
+        ]
+
+        # Ep summary
+        self.episode_errors.append(np.abs(self.true_error))
+        self.ep_rewards.append(rewards)
+        if self.sim_time >= self.max_sim_time:#done
+            ave_r = np.average(self.ep_rewards, axis=0)
+            ave_ep_error = np.average(self.episode_errors, axis=0)
+            p_inband = 100*(self.ep_inband_counter/len(self.ep_rewards))
+            print ("Ep= ", self.ep_counter, " % inband={:.5}".format(p_inband), " MAE=", ave_ep_error, " R=", ave_r)
+
+        return np.sum(rewards)
+
+
+
+
 
 
 
@@ -96,87 +302,6 @@ class RewardEnv(BaseEnv):
             ave_r = np.average(self.ep_rewards, axis=0)
             ave_ep_error = np.average(self.episode_errors, axis=0)
             print ("Ep ", self.ep_counter, " MAE=", ave_ep_error, " R=", ave_r)
-
-        return np.sum(rewards)
-
-
-    #def near_target(self):
-    #    np.abs(self.omega_target) * percent_near
-    def compute_reward(self):
-        y_amplitude_reward = 0
-        max_diff_reward = 0
-        min_y_reward = 0
-        delay = 300 
-        coeff = 12
-        max_allowed_diff = 0.1
-        max_allowed_amplitude = 0.4
-
-        if self.command_counter == 0: # start of new command
-            self.ys = []
-            self.es = []
-            #self.step_rise_reached = False
-
-        #rising = np.maximum(np.abs(self.omega_target) * 0.37, np.array([20]*3)) 
-        #if (np.abs(self.true_error) <= rising).all():
-            # Start collecting ys to analyze at the end
-        #    self.step_rise_reached = True
-
-
-        threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([10]*3)) 
-
-
-        if self.command_counter > delay:
-            self.ep_inband_counter += (np.abs(self.true_error) <= threshold).all()
-
-            self.es.append(np.abs(self.true_error))
-            self.ys.append(self.y)
-
-            percent_steps_inband = 1
-            if len(self.es) > 1:
-                steps_in_band = np.sum((self.es <= threshold).all(axis=1))
-                percent_steps_inband = steps_in_band/len(self.es)
-
-            if len(self.ys) > 1:
-                y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0))
-                if y_amplitude <= max_allowed_amplitude:
-                    y_amplitude_reward = 2**(coeff * (max_allowed_amplitude - y_amplitude)/max_allowed_amplitude) * percent_steps_inband
-
-                max_diff = np.max(np.abs(np.diff(self.ys, axis=0)))
-                if max_diff <= max_allowed_diff:
-                    max_diff_reward =    2**(coeff * (max_allowed_diff - max_diff)/max_allowed_diff) * percent_steps_inband
-                
-                
-                min_y_reward = 2**(coeff *  (1 - np.average(self.ys))) * percent_steps_inband
-                
-
-            #if percent_steps_inband > 0:
-            #    print ("t=", self.sim_time, " %", percent_steps_inband, " diff=", max_diff_reward, " A=", y_amplitude_reward, " min=", min_y_reward)
-
-        e_penalty = -np.sum(self.true_error**2)* (self.command_counter > delay)
-
-        # Try and reduce initial pulse
-        min_y_reward += 100 * (1 - np.average(self.y))
-        rewards = [
-            max_diff_reward,
-            y_amplitude_reward,
-            min_y_reward,
-
-            e_penalty,
-            -1e9 * np.sum(self.oversaturation_high()),
-            self.doing_nothing_penalty(),
-        ]
-
-        #if self.sim_time < 2:
-        #    print ("t=", self.sim_time, " ", rewards)
-
-        # Ep summary
-        self.episode_errors.append(np.abs(self.true_error))
-        self.ep_rewards.append(rewards)
-        if self.sim_time >= self.max_sim_time:#done
-            ave_r = np.average(self.ep_rewards, axis=0)
-            ave_ep_error = np.average(self.episode_errors, axis=0)
-            p_inband = 100*(self.ep_inband_counter/len(self.ep_rewards))
-            print ("Ep= ", self.ep_counter, " % inband={:.5}".format(p_inband), " MAE=", ave_ep_error, " R=", ave_r)
 
         return np.sum(rewards)
 
@@ -537,14 +662,15 @@ class RewardEnv(BaseEnv):
             -oversaturation_coef * np.sum(self.oversaturation_high()),
             oscil,
         ])
-    def doing_nothing_penalty(self):
-        penalty =0 
+    def doing_nothing_penalty(self, penalty=1e9):
+        total_penalty = 0 
         # No control signal being used
 
     
         #step_time =  (self.sim_time-self.command_start_time) 
     
         # If new command and the output has not changed penalize
+        """
         if not (self.last_omega_target == self.omega_target).all():
             # if there is a new command and the agent
             # never changes the output then penalize
@@ -553,15 +679,16 @@ class RewardEnv(BaseEnv):
                     penalty -= 1e9 
                 else:
                     self.command_did_change = True
+        """
 
 
         # These always apply
         if np.sum(self.y == 0) > 2 and not (self.omega_target == np.zeros(3)).all():
-            penalty -= 1e9 
+            total_penalty -= penalty 
         # All high, should only happen on a punch out, not for attitude control
         if (self.y == 1).all():
-            penalty -= 1e9
-        return penalty
+            total_penalty -= penalty
+        return total_penalty
 
     def doing_nothing_penalty2(self):
         penalty =0 
@@ -600,6 +727,7 @@ class RewardEnv(BaseEnv):
         self.es = []
         self.step_rise_reached = False
         self.ep_inband_counter = 0
+        self.prev_shaping = None
         return super().reset()
 
     def oscillation_u_penalty(self):

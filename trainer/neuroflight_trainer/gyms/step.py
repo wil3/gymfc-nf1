@@ -11,16 +11,18 @@ class StepEnv(RewardEnv):
     def __init__(self,  
                  max_rate = 800, 
                  width = 1,
-                 max_sim_time = 2,
                  aircraft_config=None,
                  action_bounds = [0, 1],
-                 num_inputs = 6,
-                 state_fn = None
+                 state_fn = None,
+                 num_pulses = 2,
+                 max_sim_time = 1,
                  ): 
+
+
+        #max_sim_time = 2 * width
         super().__init__(
             aircraft_config = aircraft_config,
             action_bounds = action_bounds,
-            num_inputs = num_inputs,
             max_sim_time = max_sim_time,
             state_fn = state_fn
         )
@@ -30,27 +32,25 @@ class StepEnv(RewardEnv):
         self.step_width = width
         self.rising = True
         self.command_start_time = 0
-        self.ts = [] #Track times
-        self.es = [] #Track errors
         self.outputs = []
-
-    def step(self, action):
-        # begin with a non-zero step
-        if len(self.omega_target) == 0:
-            self.last_omega_target = self.omega_target
-            self.omega_target = self.sample_target()
-        ret = super().step(action)
-        return ret
+        self.omega_target = np.zeros(3)
+        self.next_pulse_time = 0.512#self.step_width/2
 
     def command_generator(self):
-        if self.sim_time > self.step_width and self.rising: 
-            #self.omega_target = np.zeros(3)
+        if self.sim_time > self.next_pulse_time:
+            self.command_counter = 0
+            if (self.omega_target == np.zeros(3)).all():
+                self.omega_target = self.sample_target()
+                self.next_pulse_time += self.step_width
+            else:
+                self.omega_target = np.zeros(3)
+                self.next_pulse_time += self.step_width
             #self.omega_target *= -1
-            self.omega_target = self.sample_target()
-            self.command_start_time = self.step_width
+            #self.omega_target = self.sample_target()
+            self.command_start_time = self.sim_time
             self.rising = False
-            self.ts = [] #Track times
-            self.es = [] #Track errors
+        else:
+            self.command_counter += 1
 
 
     """
@@ -71,10 +71,10 @@ class StepEnv(RewardEnv):
     def reset(self):
         self.rising = True
         self.command_start_time = 0
-        self.ts = [] #Track times
-        self.es = [] #Track errors
         self.outputs = []
-        self.omega_target = self.sample_target() 
+        #self.omega_target = self.sample_target() 
+        self.omega_target = np.zeros(3)
+        self.next_pulse_time = 0.512#self.step_width/2
         return super().reset()
 
     def sample_target(self):
@@ -87,6 +87,6 @@ class StepEnv(RewardEnv):
         mask[self.np_random.randint(0, 3)] = 1
 
         
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
+        return self.np_random.randint(-self.max_rate, self.max_rate, size=3) * mask
 
 

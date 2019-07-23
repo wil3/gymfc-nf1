@@ -413,9 +413,9 @@
       <turningDirection>cw</turningDirection>
       <timeConstantUp>0.187</timeConstantUp>
       <timeConstantDown>0.1</timeConstantDown>
-      <maxRotVelocity>2194</maxRotVelocity>
-      <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.08</momentConstant>
+      <maxRotVelocity>2622</maxRotVelocity>
+      <motorConstant>9.375e-7</motorConstant>
+      <momentConstant>0.0086</momentConstant>
       <motorNumber>0</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -509,9 +509,9 @@
       <turningDirection>ccw</turningDirection>
       <timeConstantUp>0.187</timeConstantUp>
       <timeConstantDown>0.1</timeConstantDown>
-      <maxRotVelocity>2194</maxRotVelocity>
-      <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.08</momentConstant>
+      <maxRotVelocity>2622</maxRotVelocity>
+      <motorConstant>9.375e-7</motorConstant>
+      <momentConstant>0.0086</momentConstant>
       <motorNumber>1</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -605,9 +605,9 @@
       <turningDirection>ccw</turningDirection>
       <timeConstantUp>0.187</timeConstantUp>
       <timeConstantDown>0.1</timeConstantDown>
-      <maxRotVelocity>2194</maxRotVelocity>
-      <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.08</momentConstant>
+      <maxRotVelocity>2622</maxRotVelocity>
+      <motorConstant>9.375e-7</motorConstant>
+      <momentConstant>0.0086</momentConstant>
       <motorNumber>2</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
@@ -701,9 +701,9 @@
       <turningDirection>cw</turningDirection>
       <timeConstantUp>0.187</timeConstantUp>
       <timeConstantDown>0.1</timeConstantDown>
-      <maxRotVelocity>2194</maxRotVelocity>
-      <motorConstant>1.4011e-06</motorConstant>
-      <momentConstant>0.08</momentConstant>
+      <maxRotVelocity>2622</maxRotVelocity>
+      <motorConstant>9.375e-7</motorConstant>
+      <momentConstant>0.0086</momentConstant>
       <motorNumber>3</motorNumber>
       <rotorDragCoefficient>0.000806428</rotorDragCoefficient>
       <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>

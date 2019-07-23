@@ -38,29 +38,32 @@ if __name__ == '__main__':
     ckpt_freq = 100000
     schedule = "linear"
     #schedule = "constant"
-    step_size = 1e-4 
-    #step_size = 5e-5
+    #step_size = 7e-5
+    step_size = 1e-4
+    #step_size = 7e-5
     #horizon = 1024 
     horizon = 512
+    #horizon = 256
     #horizon = 500
 
 
     #horizon = 2048 
-    batchsize = 32 
+    batchsize = 64
     #batchsize = 32 
     #horizon = 512 
     #batchsize = 2048 
     epochs = 5 
     gamma = 0.99
 
-    env_id = "gymfc_continuous-v1"
+    #env_id = "gymfc_continuous-v1"
+    env_id = "gymfc_step-v2"
     #env_id = "gymfc_delta-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
 
     #env.noise_sigma = 3 
-    #env.noise_sigma = 5
+    #env.noise_sigma =2 
 
     train(
         env, 
