@@ -262,7 +262,7 @@ class TaskPlotter:
         if dbg_len == 0:
             num_subplots = 6 
         else:
-            num_subplots = 8
+            num_subplots = 7 
         f, ax = plt.subplots(num_subplots, sharex=True, sharey=False)
         f.set_size_inches(10, 5)
         plt.setp([a.get_xticklabels() for a in f.axes[:-1]], visible=False)

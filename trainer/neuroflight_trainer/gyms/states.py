@@ -1,9 +1,15 @@
 import numpy as np
 import math
 
+def state_degrees_error_deltaerror_q(local):
+    error_delta = local.measured_error - local.last_measured_error 
+    q = local.imu_orientation_quat
+    return np.concatenate([local.measured_error, error_delta, q]) 
+
 def state_degrees_error_deltaerror(local):
     error_delta = local.measured_error - local.last_measured_error 
     return np.concatenate([local.measured_error, error_delta]) 
+
 def state_error_deltaerror(local):
     err_rad = np.array(list(map(math.radians, local.measured_error)))# / math.radians(self.max_rate)
     last_err_rad = np.array(list(map(math.radians, local.last_measured_error)))

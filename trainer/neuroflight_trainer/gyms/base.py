@@ -22,6 +22,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         """
 
         np.set_printoptions(precision=3)
+        self.max_allow_rpy = 3000
 
         self.version = version
         self.state_fn = state_fn
@@ -68,7 +69,6 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.imu_angular_velocity_rpy = np.zeros(3)
         self.imu_orientation_quat = np.array([0, 0, 0, 1])
 
-        self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)
 
         num_inputs = len(self.state_fn(self))
@@ -76,10 +76,21 @@ class BaseEnv(FlightControlEnv, gym.Env):
         #self.action_space = spaces.Box(np.array([self.action_bounds[0]]*4), np.array([self.action_bounds[1]]*4), dtype=np.float32)
         self.action = self.action_space.low 
         
+        self.target_noise_sigma = 3 
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(num_inputs,), dtype=np.float32)
+        self.throttle = 0
+        self.max_throttle = 0.25
+        self.last_action = np.zeros(4)
 
     def step(self, action):
-        self.action = action 
+        """
+        if self.np_random.uniform(0, 1) < 0.1:
+            self.action = self.last_action
+        else:
+            self.action = action 
+        """
+        self.action = action.copy()
+
         # XXX seed must be called to initialize the RNG which means
         # this can't be set in the constructor
         # Set it here if the user didn't call reset first.
@@ -88,8 +99,10 @@ class BaseEnv(FlightControlEnv, gym.Env):
         if not self.np_random:
             seed = int(time.time()* 1e6) 
             self.seed(seed)
+            #if self.noise_sigma != 0:
+            #    self.throttle = self.np_random.uniform(0, self.max_throttle)
 
-        self.y = self.action_to_control_signal(action, self.action_bounds[0], self.action_bounds[1])
+        self.y = self.action_to_control_signal(self.action, self.action_bounds[0], self.action_bounds[1])
 
 
         # XXX New, mix in additional, proportional throttle
@@ -105,7 +118,8 @@ class BaseEnv(FlightControlEnv, gym.Env):
             self.throttle = np.array([mix]*4)
         """
         min_throttle = 0.12 # this should have the drone hover
-        y = np.minimum(min_throttle + self.y, np.ones(4))
+        self.dbg["throttle"] = self.throttle
+        y = np.minimum(self.throttle + self.y, np.ones(4))
 
         #self.output_history.append(self.y)
         self.command_ys.append(self.y)
@@ -118,19 +132,40 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.true_error = self.omega_target - self.imu_angular_velocity_rpy
 
         if self.noise_sigma != 0:
-            self.gyro = self.imu_angular_velocity_rpy.copy() + self.np_random.normal(0, self.noise_sigma, size=3)
+            #noise_target = self.omega_target + self.np_random.normal(0, self.target_noise_sigma, size=3)
+            r_noise = self.np_random.normal(-0.25465, 1.3373)
+            p_noise = self.np_random.normal(0.241961, 0.9990)
+            y_noise = self.np_random.normal(0.07906, 1.45168)
+            noise = [r_noise, p_noise, y_noise]
+
+            self.gyro = self.imu_angular_velocity_rpy.copy() + noise            
             self.measured_error = self.omega_target - self.gyro
         else:
             self.gyro = self.imu_angular_velocity_rpy.copy()
             self.measured_error = self.true_error.copy()
 
         #np.max(np.abs(omega_target))
-        done = self.sim_time >= self.max_sim_time
+        done = self.sim_time >= self.max_sim_time 
+        
+
 
         if done:
             self.ep_counter += 1
 
+        if (np.abs(self.measured_error) == np.inf).any() or (np.abs(self.last_measured_error) == np.inf).any():
+            print ("Obs=", self.obs)
+            print ("State Message=", self.state_message)
+            print ("Error: RPY=",self.imu_angular_velocity_rpy )
+            print ("Measured=", self.measured_error)
+            print ("Last=", self.last_measured_error)
         reward = self.compute_reward()
+
+        #if (np.abs(self.imu_angular_velocity_rpy) > self.max_allow_rpy).any():
+        #    print ("t=", self.sim_time, " Out of bounds at ", self.imu_angular_velocity_rpy)
+        #    done = True
+
+        #if done:
+        #    reward += self.sim_time * 1e6
 
         self.command_generator()
 
@@ -142,6 +177,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.iteration += 1
 
 
+        self.last_action = self.action.copy()
         self.last_y = self.y.copy()
         self.last_gyro = self.gyro.copy()
         self.last_imu_angular_velocity_rpy = self.imu_angular_velocity_rpy.copy()
@@ -172,11 +208,13 @@ class BaseEnv(FlightControlEnv, gym.Env):
         self.command_ys = []
         self.iteration = 0
 
-        self.throttle = np.zeros(4)
         self.last_throttle = np.zeros(4)
         self.obs = super().reset()
         self.command_counter = 0
 
+        self.last_action = np.zeros(4)
+        #if self.noise_sigma != 0:
+        #    self.throttle = self.np_random.uniform(0, 0.25)
         return self.state_fn(self)
 
     def seed(self, seed=None):

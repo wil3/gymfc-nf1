@@ -38,6 +38,9 @@ class StepEnv(RewardEnv):
 
     def command_generator(self):
         if self.sim_time > self.next_pulse_time:
+            #if self.noise_sigma != 0:
+                #self.throttle = self.np_random.uniform(0, self.max_throttle)
+
             self.command_counter = 0
             if (self.omega_target == np.zeros(3)).all():
                 self.omega_target = self.sample_target()
@@ -87,6 +90,7 @@ class StepEnv(RewardEnv):
         mask[self.np_random.randint(0, 3)] = 1
 
         
-        return self.np_random.randint(-self.max_rate, self.max_rate, size=3) * mask
+        #return self.np_random.randint(-self.max_rate, self.max_rate, size=3)# * mask
+        return self.np_random.normal(0, self.max_rate, size=3)# * mask
 
 

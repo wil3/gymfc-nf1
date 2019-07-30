@@ -52,18 +52,19 @@ if __name__ == '__main__':
     #batchsize = 32 
     #horizon = 512 
     #batchsize = 2048 
-    epochs = 5 
+    epochs = 5
     gamma = 0.99
 
     #env_id = "gymfc_continuous-v1"
+    #env_id = "gymfc_continuous-v2"
     env_id = "gymfc_step-v2"
     #env_id = "gymfc_delta-v2"
     env = gym.make(env_id)
     #env = gym.make("gymfc_ref2-v2")
    # env = gym.make("gymfc-v1")
 
-    #env.noise_sigma = 3 
-    #env.noise_sigma =2 
+    env.noise_sigma = 1
+    #env.noise_sigma =3 
 
     train(
         env, 

@@ -35,6 +35,7 @@ class ContinuousEnv(RewardEnv):
         self.last_omega_target = np.zeros(4)
         self.last_command_y = np.zeros(4)
         self.command_did_change = False
+        self.omega_target = np.zeros(3)
 
 
     def command_generator(self):
@@ -48,6 +49,7 @@ class ContinuousEnv(RewardEnv):
 
             #if self.version == 1:
 
+            self.omega_target = self.sample_target()
             """
             self.omega_target = self.sample_target()
             if self.np_random.rand() < 0.25:
@@ -55,18 +57,18 @@ class ContinuousEnv(RewardEnv):
             else:
                 self.omega_target = self.sample_target()
             else:
-            """
             if (self.omega_target == np.zeros(3)).all():
                 self.omega_target = self.sample_target()
             else:
                 self.omega_target = np.zeros(3)
+            """
 
 
             #self.omega_target = self.sample_target()
             self.next_pulse_time += self.pulse_width
             self.target_reached = np.array([False, False, False])
-            self.ts = [] #Track times
-            self.es = [] #Track errors
+            #self.ts = [] #Track times
+            #self.es = [] #Track errors
             self.command_ys = []
         else:
             self.command_counter += 1
@@ -133,7 +135,7 @@ class ContinuousEnv(RewardEnv):
         self.first_step = True
         self.next_pulse_time = self.pulse_width
         self.last_omega_target = np.zeros(4)
-        self.omega_target = self.sample_target()
+        self.omega_target = np.zeros(3)
         self.last_command_y = np.zeros(4)
         self.command_did_change = False
         self.command_counter = 0
