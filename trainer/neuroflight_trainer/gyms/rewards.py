@@ -71,10 +71,16 @@ class RewardEnv(BaseEnv):
         threshold = np.maximum(np.abs(self.omega_target) * 0.1, np.array([5]*3)) 
         inband = (np.abs(self.true_error)<=threshold).all()# * (20 + np.mean(threshold -  np.abs(self.true_error)))
 
+        min_y_reward = 0
+        
+        if self.command_counter > 300: # start of new command
+            if np.average(self.y) < 0.1:
+                min_y_reward = 900 * inband
+            else:
+                min_y_reward = 1000 * (1 - np.average(self.y)) * inband 
 
-        min_y_reward = 1000 * (1 - np.average(self.y)) * inband
         rewards = [
-            -100 * np.max(np.abs(self.y - self.last_y)),
+            -100 * np.max(np.abs(self.y - self.last_y)) * (self.command_counter > 300),
             #-10 * np.average(self.y),
             #overshoot_penalty,
             min_y_reward,
