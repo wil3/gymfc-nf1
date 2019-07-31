@@ -136,7 +136,7 @@ class BaseEnv(FlightControlEnv, gym.Env):
             r_noise = self.np_random.normal(-0.25465, 1.3373)
             p_noise = self.np_random.normal(0.241961, 0.9990)
             y_noise = self.np_random.normal(0.07906, 1.45168)
-            noise = 2 * np.array([r_noise, p_noise, y_noise])
+            noise = 1 * np.array([r_noise, p_noise, y_noise])
 
             self.gyro = self.imu_angular_velocity_rpy.copy() + noise            
             self.measured_error = self.omega_target - self.gyro

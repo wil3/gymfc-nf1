@@ -74,13 +74,13 @@ class RewardEnv(BaseEnv):
         min_y_reward = 0
         
         if self.command_counter > 300: # start of new command
-            if np.average(self.y) < 0.1:
+            if np.average(self.y) < 0.1: # You get a max of 900
                 min_y_reward = 900 * inband
             else:
                 min_y_reward = 1000 * (1 - np.average(self.y)) * inband 
 
         rewards = [
-            -100 * np.max(np.abs(self.y - self.last_y)) * (self.command_counter > 300),
+            -1000 * np.max(np.abs(self.y - self.last_y)) * (self.command_counter > 300),
             #-10 * np.average(self.y),
             #overshoot_penalty,
             min_y_reward,
