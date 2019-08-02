@@ -55,13 +55,19 @@ class RewardEnv(BaseEnv):
             (np.sign(self.imu_angular_velocity_rpy) == np.sign(self.omega_target)))
 
     def compute_reward(self):
-        ts = 200 
+        ts = 64 
+        e_penalty = 0
         if self.command_counter == 0: # start of new command
             self.ys = []
-        self.ys.append(self.y)
 
-        y_amplitude = (np.max(self.ys, axis=0) - np.min(self.ys, axis=0)) * (self.command_counter > 200)
+        if self.command_counter > ts:
+            self.ys.append(self.y)
 
+        y_amplitude = 0
+        if len(self.ys) > 0:
+            y_amplitude = np.max(np.max(self.ys, axis=0) - np.min(self.ys, axis=0)) * (self.command_counter > ts)
+
+       # if self.command_counter > ts:
         shaping = \
             -np.sum(self.true_error**2)
         
@@ -79,15 +85,17 @@ class RewardEnv(BaseEnv):
         min_y_reward = 0
         
         #if self.command_counter > ts: # start of new command
-        if np.average(self.y) < 0.1: # You get a max of 900
-            min_y_reward = 900 * inband
+        min_y = 0.12 #~should be about 15%
+        max_min_y_reward = 1000
+        if np.average(self.y) < min_y: # You get a max of 900
+            min_y_reward = max_min_y_reward*(1-min_y) * inband
         else:
-            min_y_reward = 1000 * (1 - np.average(self.y)) * inband 
+            min_y_reward = max_min_y_reward * (1 - np.average(self.y)) * inband 
 
         rewards = [
             # settling time
-            -1000 * np.max(np.abs(self.y - self.last_y)) * (self.command_counter > ts),
-            -1000 * y_amplitude,
+            -1000 * np.max(np.abs(self.y - self.last_y)),# * (self.command_counter > ts),
+            #-100 * y_amplitude,
             #-10 * np.average(self.y),
             #overshoot_penalty,
             min_y_reward,

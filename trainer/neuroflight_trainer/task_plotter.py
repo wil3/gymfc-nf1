@@ -268,7 +268,7 @@ class TaskPlotter:
         plt.setp([a.get_xticklabels() for a in f.axes[:-1]], visible=False)
 
         # Take the steps then convert to time by step size
-        t = np.array(range(len(desired_rpy[:,0]))) * 0.001
+        t = np.array(range(len(desired_rpy[:,0])))# * 0.001
 
         r_ref_label = "$\Omega^*_\phi$"
         p_ref_label = "$\Omega^*_\\theta$"
@@ -372,6 +372,7 @@ class TaskPlotter:
             #self.plot_motor_spectrum(ax[4],actual_rpy, desired_rpy, actions)
             #self.plot_full_motor_spectrum(actions)
             #print (self.labels[i])
+
             metrics = self.performance_metrics(actual_rpy, desired_rpy, actions, motor_velocity)
             print ("\tAverage Error=", metrics[0])
             print ("\tAverage Motor Output=", metrics[1])
