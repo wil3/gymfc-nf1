@@ -4,16 +4,16 @@ firmware image for the NF1 quadcopter.
 The project is organized as follows,
 
 
-#Gym
+# Gym
 
 Currently not used
 
-#Training
+# Training
 
 The OpenAI gym environment for training.
 
 
-#Digital Twin
+# Digital Twin
 
 Digital twin model and plugins
 
